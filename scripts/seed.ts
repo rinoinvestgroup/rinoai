@@ -42,7 +42,7 @@ async function main() {
   const camps = [
     { platform: "meta", id: "120210001", name: "Dubai Off-plan · Lead form", base: 520 },
     { platform: "meta", id: "120210002", name: "Palm Jumeirah Villas · Lead form", base: 380 },
-    { platform: "meta", id: "120210003", name: "Spain Golden Visa · Lead form", base: 300 },
+    { platform: "meta", id: "120210003", name: "Spain Investment · Lead form", base: 300 },
     { platform: "meta", id: "120210004", name: "Marbella Investment · Retargeting", base: 190 },
     { platform: "linkedin", id: "6510001", name: "Spain Business Setup · LinkedIn", base: 330 },
     { platform: "linkedin", id: "6510002", name: "Dubai Investors · LinkedIn", base: 240 },
@@ -56,7 +56,7 @@ async function main() {
   const LINES = Array.from({ length: 10 }, (_, i) => `+9714${4500100 + i}`);
   const LANGS: [string, number][] = [["English", 45], ["Arabic", 22], ["Russian", 10], ["Hindi", 8], ["Spanish", 6], ["Urdu", 4], ["French", 3], ["German", 2]];
   const TOPICS_P = ["Off-plan apartment enquiry", "Villa viewing request", "Rental yield question", "Mortgage and payment plan", "Selling a property", "Palm Jumeirah listing"];
-  const TOPICS_S = ["Spain Golden Visa", "Marbella villa enquiry", "Company setup in Spain", "Málaga apartment investment", "Spanish residency"];
+  const TOPICS_S = ["Spain Investment","Marbella villa enquiry", "Company setup in Spain", "Málaga apartment investment", "Spanish residency"];
   const TOPICS_O = ["Office hours and location", "Supplier enquiry", "Job application", "Existing client follow-up"];
   let leadId = 50000, dealId = 9000, callNo = 0;
   let followers = { instagram: 18400, facebook: 9200, linkedin: 6100 };

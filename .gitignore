@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# rendered creatives saved locally until Vercel Blob is set up (src/lib/storage.ts)
+/public/creatives/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
