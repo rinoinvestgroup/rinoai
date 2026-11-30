@@ -1,0 +1,16 @@
+# Local PostgreSQL for TICK. Start: docker compose up -d   Stop: docker compose stop
+services:
+  db:
+    image: postgres:17
+    container_name: tick-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tick
+      POSTGRES_PASSWORD: tick
+      POSTGRES_DB: tick
+    ports:
+      - "5432:5432"
+    volumes:
+      - tickdb:/var/lib/postgresql/data
+volumes:
+  tickdb:
