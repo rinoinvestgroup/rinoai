@@ -6,7 +6,7 @@ export function NoData() {
     <>
       <PageHead title="Welcome to TICK" period={false} />
       <Empty title="No data yet">
-        <p>Load demo data with <code>pnpm db:seed</code>, or connect Bitrix24 in <a href="/settings" style={{ color: "var(--accent)" }}>Settings</a> and press “Run now”.</p>
+        <p>Load demo data with <code>pnpm db:seed</code>, or connect Bitrix24 in <a href="/settings" className="tk-link">Settings</a> and press “Run now”.</p>
       </Empty>
     </>
   );

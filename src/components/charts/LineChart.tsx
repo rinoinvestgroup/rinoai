@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useWidth } from "./useWidth";
 import { fmt } from "@/lib/format";
+import { showDayLabel } from "./axis";
 
 /** Lines over days, with a shared hover tooltip. */
 export function LineChart(props: {
@@ -34,7 +35,7 @@ export function LineChart(props: {
           <path key={s.key} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round"
             d={s.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("")} />
         ))}
-        {days.map((d, i) => (i % Math.ceil(days.length / Math.max(3, Math.floor(W / 110))) === 0 || i === days.length - 1) && (
+        {days.map((d, i) => showDayLabel(i, days.length, W) && (
           <text key={d} className="axis" x={x(i)} y={H - 6} textAnchor="middle">{d.slice(5)}</text>
         ))}
         {hover !== null && (

@@ -41,7 +41,7 @@ export default async function SettingsPage() {
       <section className="tk-section tk-grid tk-2">
         <div className="tk-panel">
           <h3>Connections <small>set in .env.local / Vercel</small></h3>
-          <table className="tk-table">
+          <div className="tk-table-wrap"><table className="tk-table">
             <tbody>
               {integrations.map(([label, ok, vars]) => (
                 <tr key={label}>
@@ -51,7 +51,7 @@ export default async function SettingsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
         <div className="tk-panel">
           <h3>Webhook addresses <small>paste these into each service</small></h3>
