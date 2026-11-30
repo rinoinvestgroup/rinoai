@@ -37,6 +37,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHead title="Settings" sub="Connections, sync jobs, alert rules, agents and who can sign in" period={false} />
+      <p className="tk-note" style={{ marginTop: -8 }}><a className="tk-link" href="/settings/brand">Brand profile for Content Studio →</a></p>
 
       <section className="tk-section tk-grid tk-2">
         <div className="tk-panel">

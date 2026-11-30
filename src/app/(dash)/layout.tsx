@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
-import { SECTIONS, ROLE_LABELS } from "@/lib/roles";
+import { navFor, ROLE_LABELS } from "@/lib/roles";
 import { Nav } from "@/components/Nav";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashLayout({ children }: { children: React.ReactNode }) {
   const s = await requireRole();
-  const items = SECTIONS.filter((x) => (x.roles as readonly string[]).includes(s.role)).map(({ href, label }) => ({ href, label }));
+  const items = navFor(s.role);
   return (
     <div className="tk-shell">
       <aside className="tk-side">
