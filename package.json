@@ -17,9 +17,11 @@
     "sync:bitrix": "tsx scripts/run-job.ts bitrix",
     "sync:all": "tsx scripts/run-job.ts all",
     "creative:samples": "tsx scripts/render-samples.ts",
-    "creative:listings": "tsx scripts/render-listings.ts"
+    "creative:listings": "tsx scripts/render-listings.ts",
+    "content:preview": "tsx scripts/content-preview.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@date-fns/tz": "^1.5.0",
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",

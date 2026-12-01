@@ -55,10 +55,12 @@ export const DEFAULT_BRAND: Brand = {
     { name: "Team / company", target: 10 },
   ],
   languages: { instagram: ["en", "ar"], facebook: ["en"], linkedin: ["en"] },
+  // Owner's starting frequency (2026-12-01): Instagram 4 feed posts + 3 stories, Facebook 3 posts, LinkedIn later.
+  // "post" counts feed posts of any kind (single image or carousel).
   frequency: {
-    instagram: { post: 3, carousel: 2, story: 5, reel: 1 },
-    facebook: { post: 3, carousel: 1, story: 0, reel: 0 },
-    linkedin: { post: 2, carousel: 1, story: 0, reel: 0 },
+    instagram: { post: 4, carousel: 0, story: 3, reel: 0 },
+    facebook: { post: 3, carousel: 0, story: 0, reel: 0 },
+    linkedin: { post: 0, carousel: 0, story: 0, reel: 0 },
   },
   bestTimes: { instagram: ["12:00", "19:30"], facebook: ["12:00", "19:30"], linkedin: ["08:30", "12:30"] },
   hashtags: { instagram: [], facebook: [], linkedin: [] },
@@ -71,7 +73,7 @@ export const DEFAULT_BRAND: Brand = {
   permit: {
     requiredForDubaiListings: true,
     label: "DLD Permit No.",
-    qrRequired: true,
+    qrRequired: false, // owner 2026-12-01: permit number only, no QR until compliance says otherwise
     qrPosition: "bottom-right",
     qrMinPx: 160,
     confirmedByCompliance: false,

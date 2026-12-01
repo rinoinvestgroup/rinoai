@@ -207,7 +207,11 @@ export const contentItems = pgTable("content_items", {
   listingId: text("listing_id"),
   brief: text("brief"),
   captions: jsonb("captions").$type<Record<string, string>>().notNull().default({}), // per platform
-  onImage: jsonb("on_image").$type<{ headline?: string; subline?: string; facts?: string[] }>(),
+  // Text and template for the image. Facts here come only from listing data or content/knowledge (rule 2).
+  onImage: jsonb("on_image").$type<{
+    template?: string; size?: string; headline?: string; subline?: string; facts?: string[];
+    bigNumber?: string; source?: string; kind?: string;
+  }>(),
   hashtags: jsonb("hashtags").$type<Record<string, string[]>>().notNull().default({}),
   cta: text("cta"),
   trackingCode: text("tracking_code").unique(), // e.g. TK-2412-07

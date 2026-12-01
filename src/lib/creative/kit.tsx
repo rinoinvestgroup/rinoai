@@ -126,9 +126,9 @@ export function PermitCard({ l, brand, scale }: { l: ListingFacts; brand: Brand;
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={l.permitQrUrl} width={qr} height={qr} alt="" />
         : <div style={{ display: "flex", width: qr, height: qr, alignItems: "center", justifyContent: "center", border: `${3 * scale}px dashed ${C.sample}`, color: C.sample, fontFamily: "Inter", fontWeight: 700, fontSize: 22 * scale, textAlign: "center", padding: 8 * scale }}>{l.sample ? "SAMPLE QR" : "DLD QR NEEDED"}</div>)}
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 * scale }}>
-        <div style={{ display: "flex", fontFamily: "Inter", fontSize: 18 * scale, color: C.muted, fontWeight: 600 }}>{brand.permit.label}</div>
-        <div style={{ display: "flex", fontFamily: "Inter", fontSize: 26 * scale, color: C.navy, fontWeight: 700 }}>{l.permitNumber}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 * scale, padding: showQr ? 0 : `${4 * scale}px ${10 * scale}px` }}>
+        <div style={{ display: "flex", fontFamily: "Inter", fontSize: (showQr ? 18 : 22) * scale, color: C.muted, fontWeight: 600 }}>{brand.permit.label}</div>
+        <div style={{ display: "flex", fontFamily: "Inter", fontSize: (showQr ? 26 : 34) * scale, color: C.navy, fontWeight: 700 }}>{l.permitNumber}</div>
       </div>
     </div>
   );

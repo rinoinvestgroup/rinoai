@@ -7,6 +7,8 @@ export const KNOWLEDGE_DIR = join(process.cwd(), "content", "knowledge");
 export type KnowledgeFile = { name: string; text: string; todoCount: number };
 
 const stripComments = (s: string) => s.replace(/<!--[\s\S]*?-->/g, "");
+/** "Fact text (source: https://…)" → "Fact text". Sources stay in the files for checking, not on images. */
+export const stripSource = (s: string) => s.replace(/\s*\((?:source|sources):[^)]*\)\s*$/i, "").trim();
 
 export async function readKnowledge(): Promise<KnowledgeFile[]> {
   const files = (await readdir(KNOWLEDGE_DIR)).filter((f) => f.endsWith(".md") && f !== "README.md").sort();
@@ -26,7 +28,7 @@ export async function knowledgeBullets(file: string, heading: string): Promise<s
   for (const l of lines.slice(start + 1)) {
     if (/^#{1,2}\s/.test(l)) break;
     const m = l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)$/);
-    if (m && m[1].trim() && !/\bTODO\b/.test(m[1])) out.push(m[1].trim());
+    if (m && m[1].trim() && !/\bTODO\b/.test(m[1])) out.push(stripSource(m[1]));
   }
   return out;
 }

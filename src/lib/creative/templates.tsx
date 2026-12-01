@@ -374,8 +374,8 @@ async function greeting(ctx: TemplateContext): Promise<Slide[]> {
 export const TEMPLATES: Record<TemplateName, { label: string; sizes: string[]; run: (ctx: TemplateContext) => Promise<Slide[]> }> = {
   "listing-hero": { label: "Listing hero", sizes: ["portrait", "square", "linkedin"], run: listingHero },
   "listing-carousel": { label: "Listing carousel", sizes: ["portrait", "square"], run: listingCarousel },
-  "market-insight": { label: "Market insight", sizes: ["portrait", "square"], run: marketInsight },
-  "tip-card": { label: "Tip / quote card", sizes: ["square", "portrait"], run: tipCard },
+  "market-insight": { label: "Market insight", sizes: ["portrait", "square", "story"], run: marketInsight },
+  "tip-card": { label: "Tip / quote card", sizes: ["square", "portrait", "story"], run: tipCard },
   "tip-list": { label: "Tip list (Spain Business Formation)", sizes: ["portrait", "square"], run: tipList },
   "story-frame": { label: "Story frame", sizes: ["story"], run: storyFrame },
   greeting: { label: "Event / holiday greeting", sizes: ["square", "portrait", "story"], run: greeting },
