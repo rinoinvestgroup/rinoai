@@ -46,7 +46,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
             { label: TEAM_LABEL.properties, value: Math.round(f.spendByTeam.properties ?? 0), color: "var(--c-properties)" },
             { label: TEAM_LABEL.spain, value: Math.round(f.spendByTeam.spain ?? 0), color: "var(--c-spain)" },
           ]} />
-          <table className="tk-table" style={{ marginTop: 8 }}>
+          <div className="tk-table-wrap"><table className="tk-table" style={{ marginTop: 8 }}>
             <thead><tr><th>Team</th><th className="r">Spend</th><th className="r">Deals</th><th className="r">Commission</th><th className="r">Spend / deal</th></tr></thead>
             <tbody>
               {["properties", "spain"].map((t) => {
@@ -60,7 +60,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
         <div className="tk-panel">
           <h3>Ad spend per day <small>{span}d · AED</small></h3>

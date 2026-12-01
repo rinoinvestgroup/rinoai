@@ -1,7 +1,7 @@
 import { fmt } from "@/lib/format";
 
 /** Horizontal bars with labels and values. */
-export function HBars({ items, format = (v: number) => fmt(v), color = "var(--accent)" }: {
+export function HBars({ items, format = (v: number) => fmt(v), color = "var(--c-gold)" }: {
   items: { label: string; value: number; color?: string }[]; format?: (v: number) => string; color?: string;
 }) {
   const max = Math.max(1, ...items.map((i) => i.value));

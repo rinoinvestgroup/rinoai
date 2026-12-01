@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useWidth } from "./useWidth";
 import { fmt } from "@/lib/format";
+import { showDayLabel } from "./axis";
 
 /** Stacked bars per day. `shadeFrom` shades the current period so it can be compared with the one before. */
 export function StackedBars(props: {
@@ -24,7 +25,7 @@ export function StackedBars(props: {
   return (
     <div ref={ref} className="tk-chart" onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Stacked bar chart by day">
-        {shadeIdx > 0 && <rect x={pad.l + shadeIdx * step} y={pad.t} width={W - pad.r - pad.l - shadeIdx * step} height={H - pad.t - pad.b} fill="#ffffff" opacity={0.03} />}
+        {shadeIdx > 0 && <rect x={pad.l + shadeIdx * step} y={pad.t} width={W - pad.r - pad.l - shadeIdx * step} height={H - pad.t - pad.b} fill="var(--chart-shade)" />}
         {ticks.map((t) => (
           <g key={t}>
             <line className="grid" x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} />
@@ -44,7 +45,7 @@ export function StackedBars(props: {
                 acc += v;
                 return <rect key={k} x={x} y={y1} width={bw} height={Math.max(0, y0 - y1)} fill={colors[k]} rx={1.5} />;
               })}
-              {(i % Math.ceil(days.length / Math.max(3, Math.floor(W / 110))) === 0 || i === days.length - 1) && (
+              {showDayLabel(i, days.length, W) && (
                 <text className="axis" x={x + bw / 2} y={H - 6} textAnchor="middle">{d.slice(5)}</text>
               )}
             </g>

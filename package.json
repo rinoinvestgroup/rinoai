@@ -15,10 +15,15 @@
     "db:clear": "tsx scripts/clear-data.ts",
     "user:create": "tsx scripts/create-user.ts",
     "sync:bitrix": "tsx scripts/run-job.ts bitrix",
-    "sync:all": "tsx scripts/run-job.ts all"
+    "sync:all": "tsx scripts/run-job.ts all",
+    "creative:samples": "tsx scripts/render-samples.ts",
+    "creative:listings": "tsx scripts/render-listings.ts",
+    "content:preview": "tsx scripts/content-preview.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@date-fns/tz": "^1.5.0",
+    "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
@@ -30,6 +35,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
+    "sharp": "0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
