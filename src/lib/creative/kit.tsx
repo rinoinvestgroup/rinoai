@@ -37,7 +37,7 @@ export async function T(text: string, lang: Lang, st: TStyle): Promise<ReactElem
     );
   }
   // Playfair has old-style figures ("1,234" rises and falls); text with numbers uses Inter Bold so prices read cleanly.
-  const playfair = st.font === "display" && !/\d/.test(text);
+  const playfair = st.font === "display" && !/\d[\d,.]{2,}|\d+\/\d+|\d{2,}/.test(text); // "3 things" keeps Playfair; "1,234" / "60/40" / "Q4 2027" don't
   return (
     <div style={{
       display: "flex", fontFamily: playfair ? "Playfair" : "Inter", fontSize: st.size, fontWeight: playfair ? (st.weight ?? 400) : st.font === "display" ? 700 : (st.weight ?? 400),
@@ -84,13 +84,22 @@ export const label = (lang: Lang) => L[lang];
 
 const n = (v: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(v);
 
+/** Bedrooms exactly as the source wrote them: "2" → "2 Beds", "1-2" → "1-2 Beds", "Studio" → "Studio", "3+maid" as is. */
+function bedroomsText(v: string, lang: Lang) {
+  const t = L[lang];
+  const s = v.trim();
+  if (/^0$|^studio$/i.test(s)) return t.studio;
+  if (/^\d+(\s*[-–]\s*\d+)?$/.test(s)) return `${s.replace(/\s*[-–]\s*/, "-")} ${s === "1" ? t.bed : t.beds}`;
+  return s;
+}
+
 /** Facts printed on listing creatives: built ONLY from listing fields, never from generated text (rule 2). */
 export function listingFacts(l: ListingFacts, lang: Lang) {
   const t = L[lang];
   const facts: { key: string; text: string }[] = [];
-  if (l.bedrooms != null) facts.push({ key: "bedrooms", text: l.bedrooms === 0 ? t.studio : `${n(l.bedrooms)} ${l.bedrooms === 1 ? t.bed : t.beds}` });
-  if (l.market === "dubai" && l.sizeSqft != null) facts.push({ key: "size", text: `${n(l.sizeSqft)} ${t.sqft}` });
-  else if (l.sizeSqm != null) facts.push({ key: "size", text: `${n(l.sizeSqm)} ${t.sqm}` });
+  if (l.bedrooms) facts.push({ key: "bedrooms", text: bedroomsText(l.bedrooms, lang) });
+  // Size only when the source states its unit; a bare number is never given a guessed unit.
+  if (l.sizeSqm != null) facts.push({ key: "size", text: `${n(l.sizeSqm)} ${t.sqm}` });
   else if (l.sizeSqft != null) facts.push({ key: "size", text: `${n(l.sizeSqft)} ${t.sqft}` });
   if (l.handover) facts.push({ key: "handover", text: `${t.handover} ${l.handover}` });
   if (l.paymentPlan) facts.push({ key: "paymentPlan", text: `${t.plan} ${l.paymentPlan}` });
@@ -101,8 +110,10 @@ export function priceText(l: ListingFacts, lang: Lang) {
   if (l.price == null) return null;
   const cur = (l.currency ?? (l.market === "dubai" ? "AED" : "EUR")).toUpperCase();
   const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(l.price);
-  if (lang === "ar") return { label: L.ar.from, value: `${num} ${cur === "AED" ? "درهم" : cur === "EUR" ? "يورو" : cur}` };
-  return { label: L.en.from, value: cur === "EUR" ? `€${num}` : `${cur} ${num}` };
+  // "From" only when the source marks the price as a starting price (samples keep it for layout).
+  const from = l.priceFrom ?? !!l.sample;
+  if (lang === "ar") return { label: from ? L.ar.from : "", value: `${num} ${cur === "AED" ? "درهم" : cur === "EUR" ? "يورو" : cur}` };
+  return { label: from ? L.en.from : "", value: cur === "EUR" ? `€${num}` : `${cur} ${num}` };
 }
 
 /** Dubai advertising permit card: number + QR. Placed as a flex sibling, so nothing can overlap it. */
@@ -114,7 +125,7 @@ export function PermitCard({ l, brand, scale }: { l: ListingFacts; brand: Brand;
       {showQr && (l.permitQrUrl
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={l.permitQrUrl} width={qr} height={qr} alt="" />
-        : <div style={{ display: "flex", width: qr, height: qr, alignItems: "center", justifyContent: "center", border: `${3 * scale}px dashed ${C.sample}`, color: C.sample, fontFamily: "Inter", fontWeight: 700, fontSize: 22 * scale, textAlign: "center" }}>SAMPLE QR</div>)}
+        : <div style={{ display: "flex", width: qr, height: qr, alignItems: "center", justifyContent: "center", border: `${3 * scale}px dashed ${C.sample}`, color: C.sample, fontFamily: "Inter", fontWeight: 700, fontSize: 22 * scale, textAlign: "center", padding: 8 * scale }}>{l.sample ? "SAMPLE QR" : "DLD QR NEEDED"}</div>)}
       <div style={{ display: "flex", flexDirection: "column", gap: 4 * scale }}>
         <div style={{ display: "flex", fontFamily: "Inter", fontSize: 18 * scale, color: C.muted, fontWeight: 600 }}>{brand.permit.label}</div>
         <div style={{ display: "flex", fontFamily: "Inter", fontSize: 26 * scale, color: C.navy, fontWeight: 700 }}>{l.permitNumber}</div>
@@ -123,11 +134,14 @@ export function PermitCard({ l, brand, scale }: { l: ListingFacts; brand: Brand;
   );
 }
 
-/** Red strip on every sample render so it can never be mistaken for a real post. */
-export function SampleStrip({ width, scale }: { width: number; scale: number }) {
+/**
+ * Strip across the top: red "SAMPLE DATA" on layout tests, navy "PREVIEW · NOT APPROVED" on real data that hasn't
+ * been approved. Approved items (8.6) render without it.
+ */
+export function SampleStrip({ width, scale, kind = "sample" }: { width: number; scale: number; kind?: "sample" | "preview" }) {
   return (
-    <div style={{ position: "absolute", top: 0, left: 0, width, display: "flex", justifyContent: "center", background: C.sample, padding: `${8 * scale}px 0` }}>
-      <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: 22 * scale, letterSpacing: 3 * scale, color: C.white }}>{L.en.sample}</div>
+    <div style={{ position: "absolute", top: 0, left: 0, width, display: "flex", justifyContent: "center", background: kind === "sample" ? C.sample : C.navy, borderBottom: kind === "preview" ? `${2 * scale}px solid ${C.gold}` : "none", padding: `${8 * scale}px 0` }}>
+      <div style={{ display: "flex", fontFamily: "Inter", fontWeight: 700, fontSize: 22 * scale, letterSpacing: 3 * scale, color: kind === "sample" ? C.white : C.gold }}>{kind === "sample" ? L.en.sample : "PREVIEW · NOT APPROVED FOR PUBLISHING"}</div>
     </div>
   );
 }

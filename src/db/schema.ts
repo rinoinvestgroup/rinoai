@@ -166,10 +166,12 @@ export const listingsCache = pgTable("listings_cache", {
   source: text("source").notNull(), // rino_be | manual | sample
   market: text("market").notNull(), // dubai | spain
   title: text("title").notNull(),
+  titleAr: text("title_ar"), // Arabic title as written in rino_be (empty for most listings)
   area: text("area"),
   type: text("type"), // apartment | villa | townhouse | penthouse | plot | office …
-  bedrooms: numeric("bedrooms"), // numeric so studios (0) and 2.5 work
-  sizeSqft: numeric("size_sqft"),
+  bedrooms: text("bedrooms"), // as written by the source: "2", "1-2", "Studio", "3+maid"
+  sizeText: text("size_text"), // as written by the source: "91 m²", "1204" (unit often missing)
+  sizeSqft: numeric("size_sqft"), // only when the source states the unit
   sizeSqm: numeric("size_sqm"),
   price: numeric("price"),
   currency: text("currency"), // AED | EUR
@@ -254,6 +256,19 @@ export const contentMetrics = pgTable("content_metrics", {
   videoViews: integer("video_views").notNull().default(0),
   leads: integer("leads").notNull().default(0), // leads attributed by tracking code / UTM (8.8)
 }, (t) => [primaryKey({ columns: [t.itemId, t.platform, t.day] })]);
+
+/** Past posts the team picked as style examples for Claude (Settings → Brand → Past posts). */
+export const contentExamples = pgTable("content_examples", {
+  id: serial("id").primaryKey(),
+  platform: text("platform").notNull(), // instagram | facebook | linkedin
+  caption: text("caption").notNull(),
+  imageUrl: text("image_url"), // uploaded image (storage.ts) or a link to the post's image
+  postUrl: text("post_url"),
+  postedOn: date("posted_on"),
+  notes: text("notes"), // why it worked, what to copy
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Audit log: who generated, edited, approved, rejected or published what and when. */
 export const contentEvents = pgTable("content_events", {

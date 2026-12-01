@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const COPY: Record<TemplateName, keyof typeof SAMPLE_COPY> = {
   "listing-hero": "heroDubai", "listing-carousel": "heroDubai", "market-insight": "insight",
-  "tip-card": "tip", "story-frame": "story", greeting: "greeting",
+  "tip-card": "tip", "tip-list": "tipList", "story-frame": "story", greeting: "greeting",
 };
 
 /** Preview a template with SAMPLE data: /api/creative/preview?t=listing-hero&lang=ar&size=portrait&market=spain&slide=1 */

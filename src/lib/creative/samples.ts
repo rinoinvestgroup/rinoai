@@ -21,12 +21,12 @@ export async function sampleListings(): Promise<{ dubai: ListingFacts; spain: Li
   const photos = await Promise.all(HUES.map((h, i) => placeholderPhoto(i + 1, h)));
   const dubai: ListingFacts = {
     id: "sample:dubai-1", market: "dubai", title: "Sample 2-bedroom apartment", area: "Dubai Marina", type: "apartment",
-    bedrooms: 2, sizeSqft: 1234, sizeSqm: null, price: 1234567, currency: "AED", handover: "Q4 2027", paymentPlan: "60/40",
+    bedrooms: "2", sizeSqft: 1234, sizeSqm: null, price: 1234567, currency: "AED", handover: "Q4 2027", paymentPlan: "60/40",
     photos, permitNumber: "SAMPLE-0000000", permitQrUrl: null, sample: true,
   };
   const spain: ListingFacts = {
     id: "sample:spain-1", market: "spain", title: "Sample 3-bedroom villa", area: "Marbella", type: "villa",
-    bedrooms: 3, sizeSqft: null, sizeSqm: 123, price: 456789, currency: "EUR", handover: null, paymentPlan: null,
+    bedrooms: "3", sizeSqft: null, sizeSqm: 123, price: 456789, currency: "EUR", handover: null, paymentPlan: null,
     photos: [...photos].reverse(), permitNumber: null, permitQrUrl: null, sample: true,
   };
   return { dubai, spain, dubaiNoPermit: { ...dubai, id: "sample:dubai-2", permitNumber: null } };
@@ -49,6 +49,10 @@ export const SAMPLE_COPY: Record<string, Record<Lang, CreativeCopy>> = {
   tip: {
     en: { headline: "Spain buyer tip", quote: "Visit the area at different times of day before you choose your home.", attribution: "Rino Spain Business team" },
     ar: { headline: "نصيحة للمشترين في إسبانيا", quote: "زر المنطقة في أوقات مختلفة من اليوم قبل أن تختار منزلك.", attribution: "فريق Rino للأعمال في إسبانيا" },
+  },
+  tipList: {
+    en: { headline: "3 things to know before opening a company in Spain", points: ["[Point 1 from spain-business-formation.md]", "[Point 2 from the same file]", "[Point 3 from the same file]"] },
+    ar: { headline: "3 أمور يجب معرفتها قبل تأسيس شركة في إسبانيا", points: ["[النقطة 1 من ملف المعرفة]", "[النقطة 2 من ملف المعرفة]", "[النقطة 3 من ملف المعرفة]"] },
   },
   story: {
     en: { headline: "Two-bedroom apartment in Dubai Marina", subline: "Swipe up or message us to book a viewing" },

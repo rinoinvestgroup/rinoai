@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { getBrand, PLATFORMS, FORMATS, QR_POSITIONS } from "@/lib/brand";
 import { PageHead } from "@/components/PageHead";
 import { saveBrandAction } from "./actions";
+import { PastPosts } from "./PastPosts";
 
 const P_LABEL = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn" } as const;
 
@@ -33,8 +34,11 @@ export default async function BrandPage() {
         </section>
 
         <section className="tk-panel">
-          <h3>Content pillars <small>name | target %. Now {total}%{total !== 100 ? " (should add up to 100)" : ""}</small></h3>
-          <Area label="One per line" name="pillars" v={b.pillars.map((p) => `${p.name} | ${p.target}`).join("\n")} rows={7} />
+          <h3>Priorities and pillars <small>pillars: name | target %. Now {total}%{total !== 100 ? " (should add up to 100)" : ""}</small></h3>
+          <div className="tk-form-row" style={{ alignItems: "start" }}>
+            <Area label="Business priority order (highest first, one per line)" name="priorities" v={b.priorities.join("\n")} rows={6} />
+            <Area label="Content pillars (one per line)" name="pillars" v={b.pillars.map((p) => `${p.name} | ${p.target}`).join("\n")} rows={6} />
+          </div>
         </section>
 
         <section className="tk-panel">
@@ -65,7 +69,8 @@ export default async function BrandPage() {
           <div className="tk-form-row">
             <Input label="WhatsApp number (with country code)" name="ctaWhatsapp" v={b.cta.whatsappNumber} placeholder="+971…" />
             <Input label="Website" name="ctaWebsite" v={b.cta.website} placeholder="https://…" />
-            <Input label="Spain website" name="ctaSpainWebsite" v={b.cta.spainWebsite} placeholder="https://…" />
+            <Input label="Spain properties website" name="ctaSpainWebsite" v={b.cta.spainWebsite} placeholder="https://…" />
+            <Input label="Spain Business Formation website" name="ctaSpainBusiness" v={b.cta.spainBusinessWebsite} placeholder="https://spain.rinoinvest.com" />
             <Input label="CTA text" name="ctaText" v={b.cta.text} />
           </div>
         </section>
@@ -94,6 +99,8 @@ export default async function BrandPage() {
 
         <div><button className="tk-btn" type="submit">Save brand profile</button></div>
       </form>
+
+      <PastPosts />
     </>
   );
 }

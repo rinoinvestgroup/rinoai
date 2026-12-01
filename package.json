@@ -16,7 +16,8 @@
     "user:create": "tsx scripts/create-user.ts",
     "sync:bitrix": "tsx scripts/run-job.ts bitrix",
     "sync:all": "tsx scripts/run-job.ts all",
-    "creative:samples": "tsx scripts/render-samples.ts"
+    "creative:samples": "tsx scripts/render-samples.ts",
+    "creative:listings": "tsx scripts/render-listings.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

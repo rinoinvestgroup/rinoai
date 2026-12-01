@@ -3,6 +3,7 @@
     { "path": "/api/cron/bitrix", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/ads", "schedule": "10 */3 * * *" },
     { "path": "/api/cron/social", "schedule": "20 2 * * *" },
-    { "path": "/api/cron/alerts", "schedule": "*/5 * * * *" }
+    { "path": "/api/cron/alerts", "schedule": "*/5 * * * *" },
+    { "path": "/api/cron/listings", "schedule": "30 */6 * * *" }
   ]
 }

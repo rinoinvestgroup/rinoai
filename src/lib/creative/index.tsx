@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import type { Brand } from "@/lib/brand";
 import { satoriFonts } from "./fonts";
 import { TEMPLATES } from "./templates";
+import { preparePhotos } from "./photos";
 import { SIZES, type CreativeProvider, type CreativeRequest, type RenderedSlide } from "./types";
 
 export * from "./types";
@@ -16,6 +17,10 @@ export const builtin: CreativeProvider = {
     const tpl = TEMPLATES[req.template];
     if (!tpl) throw new Error(`Unknown template ${req.template}`);
     const { width, height } = SIZES[req.size];
+    if (req.listing && !req.listing.sample) {
+      // Real listing photos → JPEG data URIs (format-safe, faster). Photos that fail to load are dropped.
+      req = { ...req, listing: { ...req.listing, photos: await preparePhotos(req.listing.photos) } };
+    }
     const slides = await tpl.run({ brand, req, width, height });
     const fonts = await satoriFonts();
     return Promise.all(slides.map(async (sl) => {

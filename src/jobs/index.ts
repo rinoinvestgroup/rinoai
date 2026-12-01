@@ -3,6 +3,7 @@ import { syncBitrix } from "./sync-bitrix";
 import { syncAds } from "./sync-ads";
 import { syncSocial } from "./sync-social";
 import { runAlerts } from "./alerts";
+import { syncListings } from "./sync-listings";
 
 /** Every scheduled job, by name. Used by /api/cron/[job] and the "Run now" buttons. */
 export const JOBS = {
@@ -11,6 +12,7 @@ export const JOBS = {
   ads: { label: "Meta & LinkedIn spend", run: () => runJob("ads", () => syncAds(7)) },
   social: { label: "Social followers & reach", run: () => runJob("social", syncSocial) },
   alerts: { label: "Alert rules", run: () => runJob("alerts", runAlerts) },
+  listings: { label: "Listings from rino_be (Dubai + Spain)", run: () => runJob("listings", syncListings) },
 } as const;
 
 export type JobName = keyof typeof JOBS;

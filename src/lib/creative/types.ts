@@ -15,12 +15,15 @@ export type ListingFacts = {
   id: string;
   market: "dubai" | "spain";
   title: string;
+  titleAr?: string | null; // Arabic title from the source, if any
   area: string | null;
   type: string | null;
-  bedrooms: number | null;
-  sizeSqft: number | null;
+  bedrooms: string | null; // as written by the source: "2", "1-2", "Studio", "3+maid"
+  sizeText?: string | null; // as written by the source
+  sizeSqft: number | null; // only when the source states the unit
   sizeSqm: number | null;
   price: number | null;
+  priceFrom?: boolean; // source says the price is a starting price
   currency: string | null;
   handover: string | null;
   paymentPlan: string | null;
@@ -41,9 +44,11 @@ export type CreativeCopy = {
   quote?: string;
   attribution?: string; // never a made-up person (rule 4)
   cta?: string;
+  points?: string[]; // tip list: each point must come from content/knowledge (no invented facts)
+  link?: string; // printed web address, e.g. spain.rinoinvest.com
 };
 
-export type TemplateName = "listing-hero" | "listing-carousel" | "market-insight" | "tip-card" | "story-frame" | "greeting";
+export type TemplateName = "listing-hero" | "listing-carousel" | "market-insight" | "tip-card" | "tip-list" | "story-frame" | "greeting";
 
 export type CreativeRequest = {
   template: TemplateName;
@@ -52,7 +57,8 @@ export type CreativeRequest = {
   listing?: ListingFacts;
   copy?: CreativeCopy;
   background?: string; // optional abstract/illustrative image (URL or data URI); never for a real listing
-  sample?: boolean;
+  sample?: boolean; // layout test data: red "SAMPLE DATA" strip
+  preview?: boolean; // real data, not approved yet: "PREVIEW · NOT APPROVED" strip
 };
 
 export type RenderedSlide = { png: Buffer; width: number; height: number; role: string };
