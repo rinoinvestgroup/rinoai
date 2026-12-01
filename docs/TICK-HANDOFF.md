@@ -1,8 +1,91 @@
-# TICK — status handoff (2026-12-01)
+# TICK — status handoff (updated 2026-12-01, simplify mode)
 
 TICK is Rino Invest Group's internal command centre: leads, AI receptionist, sales pipeline, marketing, finance, and (Phase 8)
 a Content Studio for social media. This file says what is done, how it was verified, the rules you must follow, and what is
 needed to continue. Read it fully before changing anything.
+
+> **Current focus (owner, 2026-12-01): SIMPLIFY MODE.** The only goal is automated **Instagram + Facebook** content.
+> Keep every Phase 8 safety rule; everything else waits (list in `docs/HANDOVER.md`). Sections 0–0.5 below are current;
+> sections 1–9 are the earlier detailed history and rules (rules still apply).
+
+---
+
+## 0. Overview — how it works now
+
+### 0.1 Company flow (what we post about, in management's order)
+| # | Priority | Website | Content kind | Source of facts |
+|---|---|---|---|---|
+| 1 | Spain Business Formation | https://spain.rinoinvest.com | `spain-business` (tip list, tip story) | `content/knowledge/spain-business-formation.md` → "Post-ready facts" |
+| 2 | Spain Properties | rinoproperties.com | `spain-property` (carousel, story) | rino_be listings (Spain) |
+| 3 | Dubai Properties | rinoproperties.com | `dubai-property` (hero post, story) | rino_be listings (Dubai, **only with `dld_permit_number`**) |
+| 4 | Rino Invest | rinoinvest.com | `company` (tip card) | `about-rino.md` and other post-ready facts |
+| – | Market insight | — | `insight` (big number) | a post-ready fact with a number (e.g. "450+ million EU consumers") |
+
+Pillar split (Settings → Brand): Spain business formation & education 35 · Spain properties 25 · Dubai properties 20 ·
+Market insight 10 · Team/company 10. Offices: Dubai (Deira) and Málaga.
+
+### 0.2 Weekly workflow
+```
+Every 6 h        rino_be listings API ──► listings_cache (226 listings)
+Monday 07:00     PLAN (code, no AI) ──► 7 items for the week, from Brand frequency + pillars + priorities
+  (Dubai time)     │  Dubai items only with a permit number; listings not used in the last 4 weeks
+                   ▼
+                 WRITE (Claude) ──► Instagram + Facebook captions, hashtags (Arabic optional, flagged)
+                   │  code adds: DLD permit number, tracking code TK-yyww-nn, UTM / WhatsApp links
+                   ▼
+                 CHECK (code) ──► every number traced to listing data / knowledge; banned phrases (golden visa,
+                   │              yield, guaranteed…); permit; caption limits; tracking code → blocking flags
+                   ▼
+                 RENDER (code) ──► branded PNGs (Rino navy/gold, permit number on Dubai images)
+                   ▼
+                 status "needs_review" ──► NOTIFY owner (email via Resend or Bitrix24)        [C – to build]
+                   ▼
+Owner on phone   /content page: Approve · Fix (note → Claude rewrites) · Skip                 [C – to build]
+                   ▼  (only status "approved" + approved_by can ever be published — rule 1)
+Every 15 min     PUBLISH due approved items to Instagram + Facebook                           [D – dry run until "go live"]
+```
+
+### 0.3 Size and numbers
+- Per week: **7 items** = Instagram 4 feed posts (3 of them also on Facebook) + 3 Instagram stories; ~10–12 images
+  (carousels have 4 slides). Typical week: Spain business ×2, Spain property ×2, Dubai ×1, insight ×1, company ×1.
+- Image sizes: feed 1080×1350 (portrait), square 1080×1080, story 1080×1920, LinkedIn 1200×627 (LinkedIn later).
+- Listings: 226 in TICK (Spain 132, Dubai 94); Dubai with permit number **35** (only these can be posted).
+- Captions: Instagram ≤ 2,200 characters and ≤ 30 hashtags (we use ≤ 15); stories < 40 words.
+- Claude: model from `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`), ~7 calls per week + 1 per "Fix".
+
+### 0.4 Status of the simplify plan
+| Step | What | Status |
+|---|---|---|
+| A | Knowledge files filled from the 3 public websites (with source URLs) | ✅ `2b7acf7` |
+| B | Planner + caption writer + compliance checker + tracking codes | ✅ `2b7acf7` (captions untested live: no API key yet) |
+| C | One `/content` page (preview, caption, flags, Approve / Fix / Skip), phone-friendly, weekly notification | Next |
+| D | Instagram + Facebook publishing, dry run until Meta token + "go live" | After C |
+| E | Schedules: Mon 07:00 content week · every 15 min publish · every 6 h listings | After D |
+
+Useful commands: `pnpm content:preview` (next week's plan + images, nothing saved) ·
+`pnpm exec tsx scripts/run-job.ts content-week` (plan + write + render for real) · `pnpm exec tsx scripts/run-job.ts listings`.
+
+### 0.5 What the owner needs to do
+**Now (blocks real captions):**
+1. Add `ANTHROPIC_API_KEY` to `.env.local` (console.anthropic.com → API Keys → Create Key). Don't paste it in chat.
+
+**For C (notification), pick one:**
+2. Email: `RESEND_API_KEY` + `ALERT_EMAILS` (resend.com → API Keys), or
+3. Bitrix24: your Bitrix24 user ID for `ALERT_BITRIX_USER_IDS` (the webhook already works).
+
+**Content quality (not blocking):**
+4. Settings → Brand: WhatsApp number (site shows +971 50 597 7487 — confirm), hashtags, websites.
+5. Spain team: confirm the Spain company-setup numbers (sites disagree: 2–4 months / 2–4 weeks / 4–8 weeks; €15,840; €3,000 vs €3,010)
+   and skim `content/knowledge/spain-business-formation.md`.
+6. Website team: remove "Golden Visa" from the rinoinvest.com blog article and the rinoproperties.com footer.
+7. Compliance: is the DLD permit number enough, or is the QR required? Then tick "Confirmed by compliance".
+8. Optional: 10–20 past posts in Settings → Brand → Past posts.
+
+**For D (publishing) and going online:**
+9. Meta: Facebook Page ID, Instagram professional account ID, and a token with `pages_manage_posts`,
+   `instagram_content_publish` (+ read permissions). Nothing goes live until you say "go live".
+10. Put TICK online (Phase 4 minimum): GitHub login (`gh auth login`), Vercel account/plan, a production database
+    (Neon via Vercel or AWS RDS), the domain (e.g. tick.rinoinvest.com), and `BLOB_READ_WRITE_TOKEN` (Instagram needs public image URLs).
 
 - Repo: `F:\rino AI\RINOAI` (Windows 11, PowerShell 5.1 + Git Bash; the path contains a space, so quote it)
 - Branch: `phase-8-content-studio` (no remote yet; `gh` is not logged in)
