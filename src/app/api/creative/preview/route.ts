@@ -14,7 +14,7 @@ const COPY: Record<TemplateName, keyof typeof SAMPLE_COPY> = {
 /** Preview a template with SAMPLE data: /api/creative/preview?t=listing-hero&lang=ar&size=portrait&market=spain&slide=1 */
 export async function GET(req: Request) {
   const s = await getSession();
-  if (!s || !["head", "marketing", "content"].includes(s.role)) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  if (!s) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const u = new URL(req.url);
   const t = (u.searchParams.get("t") ?? "listing-hero") as TemplateName;
   if (!TEMPLATES[t]) return NextResponse.json({ error: `Templates: ${Object.keys(TEMPLATES).join(", ")}` }, { status: 400 });

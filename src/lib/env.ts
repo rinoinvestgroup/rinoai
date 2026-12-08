@@ -15,24 +15,13 @@ export function envBool(name: string): boolean {
 }
 export const TZ = () => env("DISPLAY_TIMEZONE") ?? "Asia/Dubai";
 
-/** Which integrations have their keys filled in. */
-export function integrationStatus() {
+/** Which services have their keys filled in (Settings shows this; never the values). */
+export function serviceStatus() {
   return {
-    bitrix: !!env("BITRIX_WEBHOOK_URL"),
-    bitrixEvents: !!env("BITRIX_OUTBOUND_TOKEN"),
-    meta: !!(env("META_ACCESS_TOKEN") && env("META_AD_ACCOUNT_ID")),
-    metaLeads: !!(env("META_APP_SECRET") && env("META_VERIFY_TOKEN")),
-    metaSocial: !!(env("META_ACCESS_TOKEN") && (env("META_PAGE_ID") || env("META_IG_USER_ID"))),
-    linkedin: !!(env("LINKEDIN_ACCESS_TOKEN") && env("LINKEDIN_AD_ACCOUNT_ID")),
-    voice: !!env("RETELL_API_KEY"),
-    whatsapp: !!(env("GUPSHUP_API_KEY") && env("GUPSHUP_SOURCE_NUMBER")),
-    whatsappAi: envBool("WHATSAPP_AI_ENABLED") && !!env("ANTHROPIC_API_KEY"),
+    claude: !!env("ANTHROPIC_API_KEY"),
     email: !!(env("RESEND_API_KEY") && env("ALERT_EMAILS")),
+    publishing: !!env("UPLOAD_POST_API_KEY"),
+    listings: !!env("RINO_BE_API_URL"),
+    blob: !!env("BLOB_READ_WRITE_TOKEN"),
   };
-}
-
-/** Team for a campaign name, using SPAIN_CAMPAIGN_PATTERN. */
-export function teamForCampaign(name: string | null | undefined): "properties" | "spain" {
-  const re = new RegExp(env("SPAIN_CAMPAIGN_PATTERN") ?? "spain|espa|marbella|malaga|costa", "i");
-  return name && re.test(name) ? "spain" : "properties";
 }

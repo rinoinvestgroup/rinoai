@@ -1,5 +1,5 @@
 import {
-  pgTable, text, integer, timestamp, boolean, numeric, serial, date, jsonb, primaryKey, uniqueIndex, index,
+  pgTable, text, integer, bigint, timestamp, boolean, numeric, serial, date, jsonb, primaryKey, uniqueIndex, index,
 } from "drizzle-orm/pg-core";
 
 /** People who can sign in to TICK. */
@@ -8,91 +8,14 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
-  // head | marketing | accountant | sales_head | team_head | content
-  role: text("role").notNull().default("sales_head"),
-  team: text("team"), // properties | spain (for team heads)
+  // admin | approver | editor (see src/lib/roles.ts)
+  role: text("role").notNull().default("editor"),
+  team: text("team"), // unused since the scope reset
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** Sales agents, mirrored from Bitrix24 users. Team is set in Settings. */
-export const agents = pgTable("agents", {
-  id: serial("id").primaryKey(),
-  bitrixUserId: integer("bitrix_user_id").notNull().unique(),
-  name: text("name").notNull(),
-  email: text("email"),
-  team: text("team"), // properties | spain | null (not in sales)
-  isHead: boolean("is_head").notNull().default(false),
-  active: boolean("active").notNull().default(true),
-});
-
-/** Leads, mirrored from Bitrix24. */
-export const leads = pgTable("leads", {
-  bitrixId: integer("bitrix_id").primaryKey(),
-  title: text("title"),
-  name: text("name"),
-  phone: text("phone"),
-  email: text("email"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }),
-  sourceId: text("source_id"),
-  // meta | linkedin | ai_call | dm | web | other
-  channel: text("channel").notNull().default("other"),
-  team: text("team"),
-  language: text("language"),
-  assignedTo: integer("assigned_to"),
-  statusId: text("status_id"),
-  // new | contacted | qualified | viewing | converted | junk
-  stage: text("stage").notNull().default("new"),
-  qualified: boolean("qualified").notNull().default(false),
-  utmSource: text("utm_source"),
-  utmMedium: text("utm_medium"),
-  utmCampaign: text("utm_campaign"),
-  campaignId: text("campaign_id"),
-  firstCallAt: timestamp("first_call_at", { withTimezone: true }),
-}, (t) => [
-  index("leads_created_idx").on(t.createdAt),
-  index("leads_assigned_idx").on(t.assignedTo),
-  index("leads_phone_idx").on(t.phone),
-]);
-
-/** Deals, mirrored from Bitrix24. */
-export const deals = pgTable("deals", {
-  bitrixId: integer("bitrix_id").primaryKey(),
-  leadId: integer("lead_id"),
-  title: text("title"),
-  team: text("team"),
-  categoryId: integer("category_id"),
-  stageId: text("stage_id"),
-  // P = in progress, S = won, F = lost
-  stageSemantic: text("stage_semantic"),
-  amountAed: numeric("amount_aed").notNull().default("0"),
-  commissionAed: numeric("commission_aed").notNull().default("0"),
-  assignedTo: integer("assigned_to"),
-  createdAt: timestamp("created_at", { withTimezone: true }),
-  closedAt: timestamp("closed_at", { withTimezone: true }),
-}, (t) => [index("deals_closed_idx").on(t.closedAt)]);
-
-/** Calls answered by the AI receptionist. */
-export const calls = pgTable("calls", {
-  id: text("id").primaryKey(), // provider call id
-  provider: text("provider").notNull().default("retell"),
-  line: text("line"), // the number that was called
-  fromNumber: text("from_number"),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-  durationSec: integer("duration_sec").notNull().default(0),
-  language: text("language"),
-  topic: text("topic"),
-  // transferred | answered | voicemail | missed
-  outcome: text("outcome").notNull().default("answered"),
-  transferredTo: text("transferred_to"), // properties | spain
-  summary: text("summary"),
-  transcript: text("transcript"),
-  recordingUrl: text("recording_url"),
-  leadBitrixId: integer("lead_bitrix_id"),
-}, (t) => [index("calls_started_idx").on(t.startedAt)]);
-
-/** Ad spend per campaign per day (Meta, LinkedIn). */
+/** UNUSED since the scope reset (kept by the owner's choice, 2026-12-08). Ad spend per campaign per day (Meta, LinkedIn). */
 export const adSpendDaily = pgTable("ad_spend_daily", {
   day: date("day").notNull(),
   platform: text("platform").notNull(), // meta | linkedin
@@ -105,7 +28,7 @@ export const adSpendDaily = pgTable("ad_spend_daily", {
   platformLeads: integer("platform_leads").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.day, t.platform, t.campaignId] })]);
 
-/** Social accounts per day. */
+/** UNUSED since the scope reset. Social accounts per day. */
 export const socialDaily = pgTable("social_daily", {
   day: date("day").notNull(),
   platform: text("platform").notNull(), // instagram | facebook | linkedin | whatsapp
@@ -116,20 +39,7 @@ export const socialDaily = pgTable("social_daily", {
   dmsHumanAnswered: integer("dms_human_answered").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.day, t.platform] })]);
 
-/** WhatsApp / DM messages (keeps context for AI replies). */
-export const dmMessages = pgTable("dm_messages", {
-  id: serial("id").primaryKey(),
-  platform: text("platform").notNull().default("whatsapp"),
-  contact: text("contact").notNull(),
-  contactName: text("contact_name"),
-  direction: text("direction").notNull(), // in | out
-  by: text("by").notNull(), // contact | ai | human
-  body: text("body").notNull(),
-  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-  leadBitrixId: integer("lead_bitrix_id"),
-}, (t) => [index("dm_contact_idx").on(t.contact, t.at)]);
-
-/** Alerts raised by the alerts job. */
+/** UNUSED since the scope reset. Alerts raised by the old alerts job. */
 export const alerts = pgTable("alerts", {
   id: serial("id").primaryKey(),
   rule: text("rule").notNull(),
@@ -260,6 +170,25 @@ export const contentMetrics = pgTable("content_metrics", {
   videoViews: integer("video_views").notNull().default(0),
   leads: integer("leads").notNull().default(0), // leads attributed by tracking code / UTM (8.8)
 }, (t) => [primaryKey({ columns: [t.itemId, t.platform, t.day] })]);
+
+/** Library: photos, videos and documents the team uploads (listing photos and rendered creatives are read from their own tables). */
+export const media = pgTable("media", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(), // image | video | document
+  source: text("source").notNull().default("upload"), // upload
+  url: text("url").notNull(), // public URL (Vercel Blob or /creatives/library/… locally)
+  pathname: text("pathname"),
+  filename: text("filename").notNull(),
+  mime: text("mime").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  durationSec: numeric("duration_sec"),
+  aspect: numeric("aspect"), // width / height
+  title: text("title"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("media_created_idx").on(t.createdAt)]);
 
 /** Past posts the team picked as style examples for Claude (Settings → Brand → Past posts). */
 export const contentExamples = pgTable("content_examples", {

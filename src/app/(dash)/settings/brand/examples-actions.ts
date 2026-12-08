@@ -24,7 +24,7 @@ const urlOrNull = (v: FormDataEntryValue | null) => {
 
 /** Adds one past post (caption + optional image upload or image link). */
 export async function addExampleAction(form: FormData) {
-  const me = await requireRole("head", "marketing");
+  const me = await requireRole("admin", "approver");
   const caption = String(form.get("caption") ?? "").trim();
   const platform = String(form.get("platform") ?? "");
   if (!caption || !PLATFORMS.includes(platform)) return;
@@ -45,7 +45,7 @@ export async function addExampleAction(form: FormData) {
 
 /** Pastes several captions at once, separated by a line with three dashes (---). */
 export async function pasteExamplesAction(form: FormData) {
-  const me = await requireRole("head", "marketing");
+  const me = await requireRole("admin", "approver");
   const platform = String(form.get("platform") ?? "");
   if (!PLATFORMS.includes(platform)) return;
   const parts = String(form.get("captions") ?? "").split(/^\s*-{3,}\s*$/m).map((s) => s.trim()).filter(Boolean);
@@ -57,7 +57,7 @@ export async function pasteExamplesAction(form: FormData) {
 }
 
 export async function deleteExampleAction(form: FormData) {
-  await requireRole("head", "marketing");
+  await requireRole("admin", "approver");
   const id = Number(form.get("id"));
   if (Number.isInteger(id)) await db.delete(schema.contentExamples).where(eq(schema.contentExamples.id, id));
   revalidatePath("/settings/brand");

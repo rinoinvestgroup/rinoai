@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import type { Role } from "./roles";
+import { normalizeRole, type Role } from "./roles";
 
 export const SESSION_COOKIE = "tick_session";
 export type Session = { uid: number; email: string; name: string; role: Role; team: string | null };
@@ -18,7 +18,8 @@ export async function readSession(token: string | undefined): Promise<Session | 
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key());
-    return payload as unknown as Session;
+    const s = payload as unknown as Session;
+    return { ...s, role: normalizeRole(s.role) }; // sessions from before the scope reset carry old role names
   } catch {
     return null;
   }
