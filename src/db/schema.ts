@@ -121,6 +121,8 @@ export const contentItems = pgTable("content_items", {
   onImage: jsonb("on_image").$type<{
     template?: string; size?: string; headline?: string; subline?: string; facts?: string[];
     bigNumber?: string; source?: string; kind?: string;
+    // Composer: "listing" photos without branding (not for Dubai), or the team's own Library files
+    media?: "template" | "listing-photos" | "library"; mediaIds?: number[];
   }>(),
   hashtags: jsonb("hashtags").$type<Record<string, string[]>>().notNull().default({}),
   cta: text("cta"),
@@ -132,6 +134,8 @@ export const contentItems = pgTable("content_items", {
   reviewerNotes: text("reviewer_notes"),
   published: jsonb("published").$type<Record<string, { id: string; url?: string; at: string }>>().notNull().default({}),
   error: text("error"),
+  // Who wrote the captions: "openrouter:anthropic/claude-sonnet-5.5", "anthropic:claude-haiku-5-5", "template" or "edited"
+  writtenBy: text("written_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -212,3 +216,47 @@ export const contentEvents = pgTable("content_events", {
   detail: jsonb("detail"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("content_events_item_idx").on(t.itemId, t.at)]);
+
+/** Every AI call (any provider), for the cost estimate in Settings → AI. Never stores prompts or keys. */
+export const aiCalls = pgTable("ai_calls", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  provider: text("provider").notNull(), // openrouter | anthropic | gemini
+  model: text("model").notNull(),
+  task: text("task").notNull(), // captions | ideas | test
+  ok: boolean("ok").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  costUsd: numeric("cost_usd"), // reported by OpenRouter, or estimated from list prices
+  ms: integer("ms"),
+  error: text("error"),
+}, (t) => [index("ai_calls_at_idx").on(t.at)]);
+
+/** Messages for the team ("week ready for approval", failures). Emailed when Resend is set up, always shown on the Dashboard. */
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  subject: text("subject").notNull(),
+  message: text("message").notNull(),
+  link: text("link"),
+  emailed: boolean("emailed").notNull().default(false),
+  readAt: timestamp("read_at", { withTimezone: true }),
+}, (t) => [index("notifications_at_idx").on(t.at)]);
+
+/** Content ideas (Ideas page). Dismissed ideas are kept so they aren't suggested again. */
+export const ideas = pgTable("ideas", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(), // de-duplication key, e.g. "listing:rino_be:123" or "date:2026-12-25"
+  title: text("title").notNull(),
+  brief: text("brief").notNull(),
+  why: text("why").notNull(), // "New Marbella listing", "Christmas", "No LinkedIn post this week"
+  kind: text("kind").notNull(), // spain-business | spain-property | dubai-property | insight | company | date
+  format: text("format").notNull(),
+  platforms: text("platforms").array().notNull().default([]),
+  pillar: text("pillar"),
+  listingId: text("listing_id"),
+  source: text("source").notNull(), // "rules" or the AI model
+  status: text("status").notNull().default("new"), // new | used | dismissed
+  itemId: integer("item_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

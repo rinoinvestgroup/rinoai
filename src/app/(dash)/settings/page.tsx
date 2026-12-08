@@ -15,11 +15,12 @@ export default async function SettingsPage() {
 
   const links: [string, string, string, boolean][] = [
     ["/settings/brand", "Brand", "Voice, priorities, pillars, posting frequency, hashtags, CTAs, regulatory notes, Dubai permit, past posts", true],
+    ["/settings/ai", "AI", "Which AI writes captions and ideas, test it, cost this month", true],
     ["/settings/accounts", "Accounts", "Connect Instagram, Facebook, LinkedIn, YouTube and TikTok", admin],
     ["/settings/users", "Users", "Who can sign in: admin, approver, editor", admin],
   ];
   const services: [string, boolean, string][] = [
-    ["Claude (captions, ideas)", st.claude, "ANTHROPIC_API_KEY"],
+    ["AI (captions, ideas) · templates until set", st.ai, "OPENROUTER_API_KEY (or ANTHROPIC / GEMINI)"],
     ["Publishing (Upload-Post)", st.publishing, "UPLOAD_POST_API_KEY"],
     ["Email notifications (Resend)", st.email, "RESEND_API_KEY, ALERT_EMAILS"],
     ["Listings (rino_be)", st.listings, "RINO_BE_API_URL"],
@@ -30,7 +31,7 @@ export default async function SettingsPage() {
     <>
       <PageHead title="Settings" sub="Brand, connected accounts, users and background jobs" />
 
-      <section className="tk-section tk-grid tk-3">
+      <section className="tk-section tk-grid tk-2">
         {links.filter((l) => l[3]).map(([href, title, sub]) => (
           <a key={href} href={href} className="tk-panel tk-card-link">
             <h3>{title} →</h3>

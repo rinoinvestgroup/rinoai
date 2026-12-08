@@ -8,6 +8,14 @@ import { TZ } from "@/lib/env";
 import { postReadyFacts } from "./knowledge";
 import { trackingCode } from "./tracking";
 
+/** Highest item number already used in that week's tracking codes (TK-yyww-nn), so new codes never collide. */
+export async function usedTrackingNumber(weekStart: Date) {
+  const prefix = trackingCode(weekStart, 0).slice(0, -2);
+  const rows = await db.select({ code: schema.contentItems.trackingCode }).from(schema.contentItems)
+    .where(sql`${schema.contentItems.trackingCode} like ${prefix + "%"}`);
+  return rows.reduce((m, r) => Math.max(m, Number(r.code?.slice(prefix.length)) || 0), 0);
+}
+
 export type Kind = "spain-business" | "spain-property" | "dubai-property" | "insight" | "company";
 type Slot = { format: "post" | "story"; platforms: string[]; day: number; time: string };
 
@@ -114,7 +122,7 @@ export async function buildWeekPlan(brand: Brand, weekStart: Date) {
 
   const items: PlannedItem[] = [];
   const problems: string[] = [];
-  let bizIdx = 0, compIdx = 0, n = 0;
+  let bizIdx = 0, compIdx = 0, n = await usedTrackingNumber(weekStart);
   const ordered = [...kinds.entries()].sort((a, b) => a[0].day - b[0].day || a[0].time.localeCompare(b[0].time));
   for (const [slot, kind0] of ordered) {
     let kind = kind0;

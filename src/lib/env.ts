@@ -18,7 +18,7 @@ export const TZ = () => env("DISPLAY_TIMEZONE") ?? "Asia/Dubai";
 /** Which services have their keys filled in (Settings shows this; never the values). */
 export function serviceStatus() {
   return {
-    claude: !!env("ANTHROPIC_API_KEY"),
+    ai: !!(env("OPENROUTER_API_KEY") || env("ANTHROPIC_API_KEY") || env("GEMINI_API_KEY")),
     email: !!(env("RESEND_API_KEY") && env("ALERT_EMAILS")),
     publishing: !!env("UPLOAD_POST_API_KEY"),
     listings: !!env("RINO_BE_API_URL"),

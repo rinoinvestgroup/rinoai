@@ -35,3 +35,10 @@ export async function knowledgeBullets(file: string, heading: string): Promise<s
 
 /** Facts approved for use word for word on images. */
 export const postReadyFacts = (file: string) => knowledgeBullets(file, "Post-ready facts");
+
+/** Post-ready facts from every knowledge file, by file (the only facts the composer lets people put on images). */
+export async function postReadyByFile() {
+  const files = (await readdir(KNOWLEDGE_DIR)).filter((f) => f.endsWith(".md") && f !== "README.md").sort();
+  return Promise.all(files.map(async (file) => ({ file, facts: await postReadyFacts(file) })));
+}
+export const allPostReadyFacts = async () => (await postReadyByFile()).flatMap((f) => f.facts);

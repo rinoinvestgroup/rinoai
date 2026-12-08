@@ -24,7 +24,9 @@ const ALL: readonly Role[] = ["admin", "approver", "editor"];
 
 // More specific paths first: access is decided by the first entry whose href the path starts with.
 // `nav` (optional) limits who sees the entry in the sidebar; access still follows `roles`.
+// "/" (Dashboard) only matches itself.
 export const SECTIONS = [
+  { href: "/", label: "Dashboard", roles: ALL },
   { href: "/calendar", label: "Calendar", roles: ALL },
   { href: "/ideas", label: "Ideas", roles: ALL },
   { href: "/create", label: "Create", roles: ALL },
@@ -33,11 +35,15 @@ export const SECTIONS = [
   { href: "/results", label: "Results", roles: ALL },
   { href: "/settings/accounts", label: "Accounts", roles: ["admin"], nav: [] },
   { href: "/settings/users", label: "Users", roles: ["admin"], nav: [] },
+  { href: "/settings/ai", label: "AI", roles: ["admin", "approver"], nav: [] },
   { href: "/settings", label: "Settings", roles: ["admin", "approver"] },
 ] as const satisfies readonly Section[];
 
+export const matches = (sectionHref: string, path: string) => (sectionHref === "/" ? path === "/" : path === sectionHref || path.startsWith(`${sectionHref}/`));
+
 export function canSee(role: Role, href: string) {
-  const s = SECTIONS.find((x) => href.startsWith(x.href));
+  const path = href.split("?")[0];
+  const s = SECTIONS.find((x) => matches(x.href, path));
   return !s || (s.roles as readonly Role[]).includes(role);
 }
 
@@ -45,7 +51,7 @@ export function navFor(role: Role) {
   return SECTIONS.filter((s: Section) => (s.nav ?? s.roles).includes(role)).map(({ href, label }) => ({ href, label }));
 }
 
-/** "/" decides between Approvals and Calendar (src/app/(dash)/page.tsx). */
+/** Home is the Dashboard for every role. */
 export function homeFor(role: Role) {
   void role; // same home for every role
   return "/";
