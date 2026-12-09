@@ -94,7 +94,7 @@ export function checkMedia(m: MediaInfo, platform: Platform, format: Format): Fi
     }
     if (platform === "tiktok") {
       if (!/mp4|webm|quicktime|mov/i.test(m.mime)) no("TikTok needs MP4, WebM or MOV");
-      if (m.sizeBytes > 3 * 1024 * MB) no("TikTok max 3 GB");
+      if (m.sizeBytes > 4 * 1024 * MB) no("TikTok max 4 GB");
       if (dur != null && dur > 600) no("TikTok max 10 minutes (often 3 minutes for new accounts)");
       if (m.width && m.height && (Math.min(m.width, m.height) < 360 || Math.max(m.width, m.height) > 4096)) no("TikTok needs 360–4096 px per side");
     }

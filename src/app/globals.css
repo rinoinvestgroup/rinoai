@@ -359,3 +359,10 @@ a { color: inherit; text-decoration: none; }
   .tk-qactions .tk-btn, .tk-qactions form { flex: 1 1 auto; }
   .tk-qactions .tk-btn { min-height: 44px; }
 }
+
+/* Settings → Accounts checklist */
+.tk-checklist { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.tk-checklist li { display: flex; gap: 10px; align-items: baseline; }
+.tk-checklist li > span:first-child { width: 18px; text-align: center; font-weight: 700; }
+.tk-checklist li.ok > span:first-child { color: var(--good); }
+.tk-checklist li.todo > span:first-child { color: var(--faint); }

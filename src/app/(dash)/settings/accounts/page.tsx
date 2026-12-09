@@ -35,12 +35,32 @@ export default async function AccountsPage() {
       <PageHead title="Accounts" sub={`Social accounts TICK publishes to, through ${p.name}. Tokens are kept by ${p.name}, never shown here.`} />
       <p className="tk-note" style={{ marginTop: -8 }}><a className="tk-link" href="/settings">← Settings</a></p>
 
+      <section className="tk-section">
+        <div className="tk-panel">
+          <h3>Ready to publish? <small>checklist · full guide in docs/SETUP-PUBLISHING.md</small></h3>
+          <ul className="tk-checklist">
+            <Check ok={p.configured()} label="UPLOAD_POST_API_KEY set in .env.local" hint="You add this yourself (never paste it in chat), then restart TICK." />
+            <Check ok={!!pub.lastTest?.ok} label="Key tested" hint="Press Test connection below." />
+            <Check ok={profileExists} label={`Profile “${profileName()}” created`} hint="Press Create profile below." />
+            {PLATFORMS.map((pl) => {
+              const a = accounts.find((x) => x.platform === pl);
+              const page = pl === "facebook" ? pub.facebookPageName : pl === "linkedin" ? pub.linkedinPageName : null;
+              const needsPage = pl === "facebook" || pl === "linkedin";
+              const ok = !!a?.connected && !a.needsReconnect && (!needsPage || !!page);
+              const state = !a?.connected ? "not connected" : a.needsReconnect ? "reconnect needed" : needsPage && !page ? `connected as ${a.name ?? "?"} · choose the ${pl === "linkedin" ? "company " : ""}page below` : `${a.name ?? "connected"}${page ? ` → ${page}` : ""}`;
+              return <Check key={pl} ok={ok} label={`${PLATFORM_LABEL[pl]}: ${state}`} hint={`Mode: ${pub.live[pl] ? "Live" : "Dry run"}`} />;
+            })}
+          </ul>
+          <p className="tk-note">Dry run = TICK does everything except the final send, and shows what it would post. A platform goes Live only when you switch it (Step 7). Nothing is ever posted without approval.</p>
+        </div>
+      </section>
+
       {!p.configured() && (
         <div className="tk-panel tk-section" style={{ borderLeft: "3px solid var(--warn)" }}>
           <h3>Set up {p.name} (one time)</h3>
           <ol style={{ margin: 0, paddingLeft: 18, lineHeight: 1.8 }}>
-            <li>Open <b>app.upload-post.com</b> and sign up (the Free plan is enough to test; Basic is $24/month or $16/month yearly, needed for TikTok).</li>
-            <li>In the left menu click <b>API Keys</b> → <b>Create API key</b> → copy it.</li>
+            <li>Open <b>upload-post.com</b> and sign up. Free allows 10 uploads a month and no TikTok; <b>Basic</b> ($24/month, or $16/month billed yearly) is needed for all 5 accounts.</li>
+            <li>Open <b>app.upload-post.com/api-keys</b> → <b>Generate New API Key</b> → copy it.</li>
             <li>Paste it in <code>.env.local</code> as <code>UPLOAD_POST_API_KEY=…</code> (don’t paste it in chat), then restart <code>pnpm dev</code>.</li>
             <li>Come back here and press <b>Test connection</b>, then <b>Connect</b> for each platform.</li>
           </ol>
@@ -130,5 +150,14 @@ export default async function AccountsPage() {
         </section>
       )}
     </>
+  );
+}
+
+function Check({ ok, label, hint }: { ok: boolean; label: string; hint?: string }) {
+  return (
+    <li className={ok ? "ok" : "todo"}>
+      <span aria-hidden>{ok ? "✓" : "○"}</span>
+      <span>{label}{hint && <small className="tk-note"> · {hint}</small>}</span>
+    </li>
   );
 }

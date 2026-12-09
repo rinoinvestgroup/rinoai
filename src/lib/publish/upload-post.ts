@@ -1,4 +1,4 @@
-// Upload-Post implementation of PublishProvider. API reference: docs/UPLOAD-POST.md (checked 2026-12-08).
+// Upload-Post implementation of PublishProvider. API reference: docs/UPLOAD-POST.md (checked 2026-12-09).
 import { env } from "@/lib/env";
 import { PLATFORMS, type Platform } from "./rules";
 import type { ConnectedAccount, ProviderStatus, PublishProvider } from "./types";
@@ -89,8 +89,9 @@ export const uploadPost: PublishProvider = {
   },
 
   async facebookPages() {
-    const r = await call<{ pages?: { page_id: string; page_name: string }[] }>("GET", `/api/uploadposts/facebook/pages?profile=${encodeURIComponent(profileName())}`);
-    return (r.pages ?? []).map((p) => ({ id: p.page_id, name: p.page_name }));
+    // Current docs: pages[]{id, name, …}; older responses used page_id/page_name.
+    const r = await call<{ pages?: { id?: string; name?: string; page_id?: string; page_name?: string }[] }>("GET", `/api/uploadposts/facebook/pages?profile=${encodeURIComponent(profileName())}`);
+    return (r.pages ?? []).map((p) => ({ id: String(p.id ?? p.page_id ?? ""), name: String(p.name ?? p.page_name ?? "") })).filter((p) => p.id);
   },
 
   async linkedinPages() {
