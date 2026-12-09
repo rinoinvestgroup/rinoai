@@ -4,17 +4,17 @@ import { PageHead } from "@/components/PageHead";
 import { saveBrandAction } from "./actions";
 import { PastPosts } from "./PastPosts";
 
-const P_LABEL = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn" } as const;
+const P_LABEL = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", tiktok: "TikTok", youtube: "YouTube" } as const;
 
 export default async function BrandPage() {
-  const me = await requireRole("head", "marketing");
+  await requireRole("admin", "approver");
   const b = await getBrand();
   const total = b.pillars.reduce((s, p) => s + p.target, 0);
 
   return (
     <>
-      <PageHead title="Brand profile" sub="How Claude writes Rino's posts. Content Studio reads this every time it plans or writes." period={false} />
-      {me.role === "head" && <p className="tk-note" style={{ marginTop: -8 }}><a className="tk-link" href="/settings">← Back to Settings</a></p>}
+      <PageHead title="Brand profile" sub="How Claude writes Rino's posts. Content Studio reads this every time it plans or writes." />
+      <p className="tk-note" style={{ marginTop: -8 }}><a className="tk-link" href="/settings">← Back to Settings</a></p>
 
       {!b.permit.confirmedByCompliance && (
         <div className="tk-panel" style={{ borderLeft: "3px solid var(--warn)", marginBottom: 16 }}>

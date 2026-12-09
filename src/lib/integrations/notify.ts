@@ -1,29 +1,29 @@
-import { env, envList } from "../env";
-import { notifyBitrixUser, bitrixConfigured } from "./bitrix";
+import { db, schema } from "@/db";
+import { env } from "../env";
+import { bitrixConfigured, bitrixNotify } from "./bitrix";
 
-/** Sends an alert by email (Resend) and as a Bitrix24 notification, whichever is configured. */
-export async function sendAlert(subject: string, message: string) {
-  const results: string[] = [];
-  const key = env("RESEND_API_KEY");
-  const to = envList("ALERT_EMAILS");
-  if (key && to.length) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: env("ALERT_FROM_EMAIL") ?? "TICK <onboarding@resend.dev>",
-        to,
-        subject: `TICK · ${subject}`,
-        text: `${message}\n\nOpen TICK: ${env("APP_URL") ?? ""}`,
-      }),
-    });
-    results.push(res.ok ? "email" : `email failed (${res.status})`);
-  }
-  if (bitrixConfigured()) {
-    for (const id of envList("ALERT_BITRIX_USER_IDS")) {
-      try { await notifyBitrixUser(Number(id), `TICK · ${subject}: ${message}`); results.push(`bitrix:${id}`); }
-      catch (e) { results.push(`bitrix:${id} failed (${(e as Error).message})`); }
+/** Notifications go to Bitrix24 (owner's choice, 2026-12-09) through the existing inbound webhook. */
+export const notifyConfigured = () => bitrixConfigured();
+
+/**
+ * Tells the team something ("week ready for approval", failures).
+ * Always saved in `notifications` (the Dashboard shows unread ones if Bitrix24 isn't set up or sending failed);
+ * sent as a Bitrix24 notification when BITRIX_WEBHOOK_URL is set (to ALERT_BITRIX_USER_IDS, else the webhook's user).
+ * `emailed` in the table means "delivered outside TICK".
+ */
+export async function notify(subject: string, message: string, link?: string) {
+  let sent = false;
+  let result = "shown on the Dashboard (Bitrix24 not set up)";
+  if (notifyConfigured()) {
+    const app = (env("APP_URL") ?? "http://localhost:3000").replace(/\/$/, "");
+    try {
+      const n = await bitrixNotify(`[b]TICK · ${subject}[/b]\n${message}\n${app}${link ?? "/"}`);
+      sent = n > 0;
+      result = sent ? `sent to ${n} Bitrix24 user${n === 1 ? "" : "s"}` : "no Bitrix24 user to notify";
+    } catch (e) {
+      result = `Bitrix24 failed (${(e as Error).message.slice(0, 200)})`;
     }
   }
-  return results;
+  await db.insert(schema.notifications).values({ subject, message, link: link ?? null, emailed: sent });
+  return result;
 }

@@ -4,8 +4,8 @@ import { db, schema, sqlClient } from "../src/db";
 import { ROLES, type Role } from "../src/lib/roles";
 
 async function run() {
-// Usage: pnpm user:create <email> <password> <role> "<Name>"   (role: head | marketing | accountant | sales_head | team_head)
-const [email, password, role = "head", ...nameParts] = process.argv.slice(2);
+// Usage: pnpm user:create <email> <password> <role> "<Name>"   (role: admin | approver | editor)
+const [email, password, role = "admin", ...nameParts] = process.argv.slice(2);
 if (!email || !password || !ROLES.includes(role as Role)) {
   console.log(`Usage: pnpm user:create <email> <password> <${ROLES.join("|")}> "<Name>"`);
   process.exit(1);

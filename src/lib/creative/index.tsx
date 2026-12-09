@@ -1,4 +1,4 @@
-// Creative system entry point. Built-in renderer by default; Canva only if connected; AI images and video are off.
+// Creative system entry point. Built-in renderer by default; Canva brand templates when set up (Settings → Canva).
 import { ImageResponse } from "next/og";
 import type { Brand } from "@/lib/brand";
 import { satoriFonts } from "./fonts";
@@ -31,14 +31,14 @@ export const builtin: CreativeProvider = {
 };
 
 /**
- * Canva (optional). Filling brand templates needs Canva Connect's Autofill API, which Canva limits to Enterprise
- * plans (check https://www.canva.dev/docs/connect/ before enabling). Not connected: TICK never requires Canva.
+ * Canva (optional): brand templates are filled per content item in src/lib/content/render.ts (onImage.canvaTemplateId)
+ * through src/lib/creative/canva-render.ts. This provider entry only reports whether Canva is set up.
  */
 export const canva: CreativeProvider = {
   name: "canva",
-  available: () => !!process.env.CANVA_CLIENT_ID && !!process.env.CANVA_CLIENT_SECRET && !!process.env.CANVA_REFRESH_TOKEN,
+  available: () => !!process.env.CANVA_CLIENT_ID && !!process.env.CANVA_CLIENT_SECRET && (process.env.CANVA_APP_TYPE ?? "service") === "service",
   async render() {
-    throw new Error("Canva is not connected. The built-in renderer is used instead.");
+    throw new Error("Canva renders per item (pick a Canva template in Create). The built-in renderer is used here.");
   },
 };
 

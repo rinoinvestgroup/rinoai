@@ -1,5 +1,5 @@
 import {
-  pgTable, text, integer, timestamp, boolean, numeric, serial, date, jsonb, primaryKey, uniqueIndex, index,
+  pgTable, text, integer, bigint, timestamp, boolean, numeric, serial, date, jsonb, primaryKey, index,
 } from "drizzle-orm/pg-core";
 
 /** People who can sign in to TICK. */
@@ -8,138 +8,12 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
-  // head | marketing | accountant | sales_head | team_head | content
-  role: text("role").notNull().default("sales_head"),
-  team: text("team"), // properties | spain (for team heads)
+  // admin | approver | editor (see src/lib/roles.ts)
+  role: text("role").notNull().default("editor"),
+  team: text("team"), // unused since the scope reset
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
-
-/** Sales agents, mirrored from Bitrix24 users. Team is set in Settings. */
-export const agents = pgTable("agents", {
-  id: serial("id").primaryKey(),
-  bitrixUserId: integer("bitrix_user_id").notNull().unique(),
-  name: text("name").notNull(),
-  email: text("email"),
-  team: text("team"), // properties | spain | null (not in sales)
-  isHead: boolean("is_head").notNull().default(false),
-  active: boolean("active").notNull().default(true),
-});
-
-/** Leads, mirrored from Bitrix24. */
-export const leads = pgTable("leads", {
-  bitrixId: integer("bitrix_id").primaryKey(),
-  title: text("title"),
-  name: text("name"),
-  phone: text("phone"),
-  email: text("email"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }),
-  sourceId: text("source_id"),
-  // meta | linkedin | ai_call | dm | web | other
-  channel: text("channel").notNull().default("other"),
-  team: text("team"),
-  language: text("language"),
-  assignedTo: integer("assigned_to"),
-  statusId: text("status_id"),
-  // new | contacted | qualified | viewing | converted | junk
-  stage: text("stage").notNull().default("new"),
-  qualified: boolean("qualified").notNull().default(false),
-  utmSource: text("utm_source"),
-  utmMedium: text("utm_medium"),
-  utmCampaign: text("utm_campaign"),
-  campaignId: text("campaign_id"),
-  firstCallAt: timestamp("first_call_at", { withTimezone: true }),
-}, (t) => [
-  index("leads_created_idx").on(t.createdAt),
-  index("leads_assigned_idx").on(t.assignedTo),
-  index("leads_phone_idx").on(t.phone),
-]);
-
-/** Deals, mirrored from Bitrix24. */
-export const deals = pgTable("deals", {
-  bitrixId: integer("bitrix_id").primaryKey(),
-  leadId: integer("lead_id"),
-  title: text("title"),
-  team: text("team"),
-  categoryId: integer("category_id"),
-  stageId: text("stage_id"),
-  // P = in progress, S = won, F = lost
-  stageSemantic: text("stage_semantic"),
-  amountAed: numeric("amount_aed").notNull().default("0"),
-  commissionAed: numeric("commission_aed").notNull().default("0"),
-  assignedTo: integer("assigned_to"),
-  createdAt: timestamp("created_at", { withTimezone: true }),
-  closedAt: timestamp("closed_at", { withTimezone: true }),
-}, (t) => [index("deals_closed_idx").on(t.closedAt)]);
-
-/** Calls answered by the AI receptionist. */
-export const calls = pgTable("calls", {
-  id: text("id").primaryKey(), // provider call id
-  provider: text("provider").notNull().default("retell"),
-  line: text("line"), // the number that was called
-  fromNumber: text("from_number"),
-  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
-  durationSec: integer("duration_sec").notNull().default(0),
-  language: text("language"),
-  topic: text("topic"),
-  // transferred | answered | voicemail | missed
-  outcome: text("outcome").notNull().default("answered"),
-  transferredTo: text("transferred_to"), // properties | spain
-  summary: text("summary"),
-  transcript: text("transcript"),
-  recordingUrl: text("recording_url"),
-  leadBitrixId: integer("lead_bitrix_id"),
-}, (t) => [index("calls_started_idx").on(t.startedAt)]);
-
-/** Ad spend per campaign per day (Meta, LinkedIn). */
-export const adSpendDaily = pgTable("ad_spend_daily", {
-  day: date("day").notNull(),
-  platform: text("platform").notNull(), // meta | linkedin
-  campaignId: text("campaign_id").notNull(),
-  campaignName: text("campaign_name"),
-  team: text("team"),
-  spendAed: numeric("spend_aed").notNull().default("0"),
-  impressions: integer("impressions").notNull().default(0),
-  clicks: integer("clicks").notNull().default(0),
-  platformLeads: integer("platform_leads").notNull().default(0),
-}, (t) => [primaryKey({ columns: [t.day, t.platform, t.campaignId] })]);
-
-/** Social accounts per day. */
-export const socialDaily = pgTable("social_daily", {
-  day: date("day").notNull(),
-  platform: text("platform").notNull(), // instagram | facebook | linkedin | whatsapp
-  followers: integer("followers"),
-  reach: integer("reach"),
-  dmsIn: integer("dms_in").notNull().default(0),
-  dmsAiAnswered: integer("dms_ai_answered").notNull().default(0),
-  dmsHumanAnswered: integer("dms_human_answered").notNull().default(0),
-}, (t) => [primaryKey({ columns: [t.day, t.platform] })]);
-
-/** WhatsApp / DM messages (keeps context for AI replies). */
-export const dmMessages = pgTable("dm_messages", {
-  id: serial("id").primaryKey(),
-  platform: text("platform").notNull().default("whatsapp"),
-  contact: text("contact").notNull(),
-  contactName: text("contact_name"),
-  direction: text("direction").notNull(), // in | out
-  by: text("by").notNull(), // contact | ai | human
-  body: text("body").notNull(),
-  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-  leadBitrixId: integer("lead_bitrix_id"),
-}, (t) => [index("dm_contact_idx").on(t.contact, t.at)]);
-
-/** Alerts raised by the alerts job. */
-export const alerts = pgTable("alerts", {
-  id: serial("id").primaryKey(),
-  rule: text("rule").notNull(),
-  entityKey: text("entity_key").notNull(),
-  severity: text("severity").notNull().default("warning"), // info | warning | critical
-  message: text("message").notNull(),
-  firedAt: timestamp("fired_at", { withTimezone: true }).notNull().defaultNow(),
-  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-  notified: boolean("notified").notNull().default(false),
-}, (t) => [uniqueIndex("alerts_rule_entity_idx").on(t.rule, t.entityKey)]);
 
 /** Log of every sync job run. */
 export const syncRuns = pgTable("sync_runs", {
@@ -206,11 +80,19 @@ export const contentItems = pgTable("content_items", {
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
   listingId: text("listing_id"),
   brief: text("brief"),
+  hook: text("hook"), // first line / opening idea, written with the captions
+  why: text("why"), // why the planner picked it ("New Dubai listing", "Eid Al Etihad on 2 Dec")
   captions: jsonb("captions").$type<Record<string, string>>().notNull().default({}), // per platform
   // Text and template for the image. Facts here come only from listing data or content/knowledge (rule 2).
   onImage: jsonb("on_image").$type<{
     template?: string; size?: string; headline?: string; subline?: string; facts?: string[];
     bigNumber?: string; source?: string; kind?: string;
+    // Composer: "listing" photos without branding (not for Dubai), or the team's own Library files
+    media?: "template" | "listing-photos" | "library" | "auto-reel"; mediaIds?: number[]; // auto-reel: video made in Step 6
+    // Fill this Canva brand template instead of the built-in renderer (Settings → Canva)
+    canvaTemplateId?: string; canvaTemplateTitle?: string;
+    // Reels: optional music (Library audio file); uploaded videos: trim (seconds) and cover frame time
+    musicId?: number; trimStart?: number; trimEnd?: number; coverAt?: number;
   }>(),
   hashtags: jsonb("hashtags").$type<Record<string, string[]>>().notNull().default({}),
   cta: text("cta"),
@@ -222,6 +104,8 @@ export const contentItems = pgTable("content_items", {
   reviewerNotes: text("reviewer_notes"),
   published: jsonb("published").$type<Record<string, { id: string; url?: string; at: string }>>().notNull().default({}),
   error: text("error"),
+  // Who wrote the captions: "openrouter:anthropic/claude-sonnet-5.5", "anthropic:claude-haiku-5-5", "template" or "edited"
+  writtenBy: text("written_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -239,7 +123,10 @@ export const contentAssets = pgTable("content_assets", {
   width: integer("width"),
   height: integer("height"),
   url: text("url").notNull(), // public storage URL
-  source: text("source").notNull(), // template | canva | ai_image | listing_photo | upload
+  source: text("source").notNull(), // template | canva | ai_image | listing_photo | upload | reel
+  mime: text("mime"), // videos: for the platform checks
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
+  durationSec: numeric("duration_sec"),
   prompt: text("prompt"), // template name, or the AI image prompt
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("content_assets_item_idx").on(t.itemId, t.position)]);
@@ -260,6 +147,25 @@ export const contentMetrics = pgTable("content_metrics", {
   videoViews: integer("video_views").notNull().default(0),
   leads: integer("leads").notNull().default(0), // leads attributed by tracking code / UTM (8.8)
 }, (t) => [primaryKey({ columns: [t.itemId, t.platform, t.day] })]);
+
+/** Library: photos, videos and documents the team uploads (listing photos and rendered creatives are read from their own tables). */
+export const media = pgTable("media", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(), // image | video | document | audio (music for reels)
+  source: text("source").notNull().default("upload"), // upload
+  url: text("url").notNull(), // public URL (Vercel Blob or /creatives/library/… locally)
+  pathname: text("pathname"),
+  filename: text("filename").notNull(),
+  mime: text("mime").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  durationSec: numeric("duration_sec"),
+  aspect: numeric("aspect"), // width / height
+  title: text("title"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("media_created_idx").on(t.createdAt)]);
 
 /** Past posts the team picked as style examples for Claude (Settings → Brand → Past posts). */
 export const contentExamples = pgTable("content_examples", {
@@ -283,3 +189,63 @@ export const contentEvents = pgTable("content_events", {
   detail: jsonb("detail"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("content_events_item_idx").on(t.itemId, t.at)]);
+
+/** Every AI call (any provider), for the cost estimate in Settings → AI. Never stores prompts or keys. */
+export const aiCalls = pgTable("ai_calls", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  provider: text("provider").notNull(), // openrouter | anthropic | gemini
+  model: text("model").notNull(),
+  task: text("task").notNull(), // captions | ideas | test
+  ok: boolean("ok").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  costUsd: numeric("cost_usd"), // reported by OpenRouter, or estimated from list prices
+  ms: integer("ms"),
+  error: text("error"),
+}, (t) => [index("ai_calls_at_idx").on(t.at)]);
+
+/** Every Canva Connect job (autofill, export, upload), for credits used this month in Settings → Canva. */
+export const canvaJobs = pgTable("canva_jobs", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  kind: text("kind").notNull(), // autofill | export | upload | test
+  templateId: text("template_id"),
+  designId: text("design_id"),
+  designUrl: text("design_url"), // "edit in Canva" link
+  itemId: integer("item_id"),
+  pages: integer("pages"),
+  credits: integer("credits").notNull().default(0), // autofill: 10 per page (US$0.01 each)
+  ok: boolean("ok").notNull(),
+  ms: integer("ms"),
+  error: text("error"),
+}, (t) => [index("canva_jobs_at_idx").on(t.at)]);
+
+/** Messages for the team ("week ready for approval", failures). Emailed when Resend is set up, always shown on the Dashboard. */
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  subject: text("subject").notNull(),
+  message: text("message").notNull(),
+  link: text("link"),
+  emailed: boolean("emailed").notNull().default(false),
+  readAt: timestamp("read_at", { withTimezone: true }),
+}, (t) => [index("notifications_at_idx").on(t.at)]);
+
+/** Content ideas (Ideas page). Dismissed ideas are kept so they aren't suggested again. */
+export const ideas = pgTable("ideas", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(), // de-duplication key, e.g. "listing:rino_be:123" or "date:2026-12-25"
+  title: text("title").notNull(),
+  brief: text("brief").notNull(),
+  why: text("why").notNull(), // "New Marbella listing", "Christmas", "No LinkedIn post this week"
+  kind: text("kind").notNull(), // spain-business | spain-property | dubai-property | insight | company | date
+  format: text("format").notNull(),
+  platforms: text("platforms").array().notNull().default([]),
+  pillar: text("pillar"),
+  listingId: text("listing_id"),
+  source: text("source").notNull(), // "rules" or the AI model
+  status: text("status").notNull().default("new"), // new | used | dismissed
+  itemId: integer("item_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

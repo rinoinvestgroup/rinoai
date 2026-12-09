@@ -1,0 +1,21 @@
+{
+  "_readme": "Dates the Ideas page suggests posts for. Edit freely. approx = depends on the moon sighting; confirm the exact day nearer the time. greeting = a simple branded greeting image (no facts). markets = who it matters to.",
+  "dates": [
+    { "date": "2026-12-25", "name": "Christmas", "markets": ["spain"], "greeting": "Merry Christmas" },
+    { "date": "2027-01-01", "name": "New Year", "markets": ["dubai", "spain"], "greeting": "Happy New Year" },
+    { "date": "2027-01-06", "name": "Día de Reyes (Epiphany)", "markets": ["spain"], "greeting": "Feliz Día de Reyes" },
+    { "date": "2027-02-08", "name": "Ramadan begins", "markets": ["dubai"], "approx": true, "greeting": "Ramadan Kareem" },
+    { "date": "2027-02-28", "name": "Día de Andalucía", "markets": ["spain"], "greeting": "Feliz Día de Andalucía" },
+    { "date": "2027-03-10", "name": "Eid Al Fitr", "markets": ["dubai"], "approx": true, "greeting": "Eid Mubarak" },
+    { "date": "2027-03-26", "name": "Good Friday (Spain holiday)", "markets": ["spain"] },
+    { "date": "2027-05-01", "name": "Labour Day (Spain)", "markets": ["spain"] },
+    { "date": "2027-05-16", "name": "Eid Al Adha", "markets": ["dubai"], "approx": true, "greeting": "Eid Al Adha Mubarak" },
+    { "date": "2027-06-06", "name": "Islamic New Year", "markets": ["dubai"], "approx": true, "greeting": "Happy Islamic New Year" },
+    { "date": "2027-08-15", "name": "Assumption Day (Spain)", "markets": ["spain"] },
+    { "date": "2027-10-12", "name": "Fiesta Nacional de España", "markets": ["spain"] },
+    { "date": "2027-11-01", "name": "All Saints' Day (Spain)", "markets": ["spain"] },
+    { "date": "2027-12-02", "name": "Eid Al Etihad (UAE National Day)", "markets": ["dubai"], "greeting": "Happy Eid Al Etihad" },
+    { "date": "2027-12-06", "name": "Spanish Constitution Day", "markets": ["spain"] },
+    { "date": "2027-12-25", "name": "Christmas", "markets": ["spain"], "greeting": "Merry Christmas" }
+  ]
+}

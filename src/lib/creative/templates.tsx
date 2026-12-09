@@ -7,13 +7,13 @@ import type { Brand } from "@/lib/brand";
 
 export type Slide = { el: ReactElement; role: string };
 
-const Root = ({ w, h, bg, children }: { w: number; h: number; bg: string; children: ReactNode }) => (
+export const Root = ({ w, h, bg, children }: { w: number; h: number; bg: string; children: ReactNode }) => (
   <div style={{ display: "flex", position: "relative", width: w, height: h, background: bg, overflow: "hidden" }}>{children}</div>
 );
-const Photo = ({ src, w, h, x = 0, y = 0 }: { src: string; w: number; h: number; x?: number; y?: number }) => (
+export const Photo = ({ src, w, h, x = 0, y = 0 }: { src: string; w: number; h: number; x?: number; y?: number }) => (
   <img src={src} width={w} height={h} alt="" style={{ position: "absolute", left: x, top: y, width: w, height: h, objectFit: "cover" }} />
 );
-const Shade = ({ w, h, css }: { w: number; h: number; css: string }) => (
+export const Shade = ({ w, h, css }: { w: number; h: number; css: string }) => (
   <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: w, height: h, backgroundImage: css }} />
 );
 
@@ -30,7 +30,7 @@ const TYPE_AR: Record<string, string> = {
  * Headline for a listing: the written copy, else the source title. Website titles like "Large 1 BHK | … | Call Now"
  * are cut at the first "|". Arabic without title_ar is built ONLY from listing fields (type + area), never translated.
  */
-function listingHeadline(l: ListingFacts, req: CreativeRequest) {
+export function listingHeadline(l: ListingFacts, req: CreativeRequest) {
   if (req.copy?.headline) return req.copy.headline;
   if (req.lang === "ar") {
     if (l.titleAr) return l.titleAr.split(/\s+\|\s+/)[0].trim();
@@ -40,11 +40,11 @@ function listingHeadline(l: ListingFacts, req: CreativeRequest) {
   }
   return l.title.split(/\s+\|\s+/)[0].trim();
 }
-const needsPermit = (l: ListingFacts | undefined, b: Brand) => !!l && l.market === "dubai" && b.permit.requiredForDubaiListings;
+export const needsPermit = (l: ListingFacts | undefined, b: Brand) => !!l && l.market === "dubai" && b.permit.requiredForDubaiListings;
 const qrSide = (b: Brand) => (b.permit.qrPosition.endsWith("right") ? "right" : "left");
 const qrTop = (b: Brand) => b.permit.qrPosition.startsWith("top");
-const ctaText = (b: Brand, lang: Lang, override?: string) => override ?? (lang === "ar" ? "تواصل معنا عبر واتساب" : b.cta.text || "Message us on WhatsApp");
-const marketLabel = (l: ListingFacts, lang: Lang) => (l.market === "dubai" ? label(lang).dubai : label(lang).spain);
+export const ctaText = (b: Brand, lang: Lang, override?: string) => override ?? (lang === "ar" ? "تواصل معنا عبر واتساب" : b.cta.text || "Message us on WhatsApp");
+export const marketLabel = (l: ListingFacts, lang: Lang) => (l.market === "dubai" ? label(lang).dubai : label(lang).spain);
 
 /** Rules checked before any listing creative is drawn (rules 3 and 4). */
 export function guardListing(ctx: TemplateContext) {

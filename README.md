@@ -46,7 +46,7 @@ pnpm dev
 ```
 
 Open **http://localhost:3000** and sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `.env.local`
-(default `admin@rinoinvest.com` / `ChangeMe123!`). **Change that password** in Settings → Who can sign in.
+(default `admin@rinoinvest.com` / `<set your own: see Settings → Users>`). **Change that password** in Settings → Who can sign in.
 
 Already using your own `tick-db` container from earlier? Skip `pnpm db:up`. The `DATABASE_URL` is the same.
 

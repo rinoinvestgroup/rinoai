@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { getBrand, saveBrand, PLATFORMS, FORMATS, QR_POSITIONS, type Brand } from "@/lib/brand";
 
 export async function saveBrandAction(form: FormData) {
-  await requireRole("head", "marketing");
+  await requireRole("admin", "approver");
   const cur = await getBrand();
   const str = (k: string) => String(form.get(k) ?? "").trim();
   const lines = (k: string) => str(k).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
