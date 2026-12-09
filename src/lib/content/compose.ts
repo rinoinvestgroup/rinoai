@@ -144,7 +144,7 @@ export async function makeMedia(item: Item, brand: Brand) {
 /** Writes captions for every selected platform and checks them. */
 export async function writeAndCheck(item: Item, brand: Brand, opts: { templateOnly?: boolean } = {}) {
   const w = await writeItem(item, brand, { templateOnly: opts.templateOnly });
-  let [row] = await db.update(schema.contentItems).set({ captions: w.captions, hashtags: w.hashtags, cta: w.cta, writtenBy: w.writer, updatedAt: new Date() })
+  let [row] = await db.update(schema.contentItems).set({ captions: w.captions, hashtags: w.hashtags, cta: w.cta, hook: w.hook, writtenBy: w.writer, updatedAt: new Date() })
     .where(eq(schema.contentItems.id, item.id)).returning();
   await logEvent(item.id, "ai", "generated", { writer: w.writer });
   row = await recheck(row, brand, w.aiNote);

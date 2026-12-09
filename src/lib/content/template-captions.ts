@@ -70,5 +70,6 @@ export function templateCaptions(item: Item, brand: Brand, listing: Listing | nu
     hashtags: marketTags(item, listing),
     youtube_tags: marketTags(item, listing),
     cta,
+    hook: headline,
   };
 }

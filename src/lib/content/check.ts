@@ -80,6 +80,12 @@ export async function checkItem(item: Item, brand: Brand): Promise<ComplianceRes
   }
   if (listing && !/^approved/.test(listing.status ?? "")) flags.push({ code: "listing_not_live", message: `The listing is "${listing.status}" in rino_be, not approved.`, blocking: true });
 
+  // Reels and videos can't be approved without the video (auto-made in Step 6, or uploaded in Create).
+  if (item.format === "reel" || item.format === "video") {
+    const has = (await db.select({ id: schema.contentAssets.id }).from(schema.contentAssets).where(eq(schema.contentAssets.itemId, item.id)).limit(1)).length > 0;
+    if (!has) flags.push({ code: "needs_video", message: "Needs a video: auto-made reels come in Step 6; until then upload one in Create (Library).", blocking: true });
+  }
+
   // Non-blocking reminders.
   if (item.captions?.instagram_ar) flags.push({ code: "arabic_check", message: "Arabic caption needs a native speaker's check.", blocking: false });
   if (!brand.cta.whatsappNumber) flags.push({ code: "no_whatsapp", message: "No WhatsApp number in Settings → Brand, so there's no click-to-chat link.", blocking: false });

@@ -19,7 +19,7 @@ export const TZ = () => env("DISPLAY_TIMEZONE") ?? "Asia/Dubai";
 export function serviceStatus() {
   return {
     ai: !!(env("OPENROUTER_API_KEY") || env("ANTHROPIC_API_KEY") || env("GEMINI_API_KEY")),
-    email: !!(env("RESEND_API_KEY") && env("ALERT_EMAILS")),
+    notify: !!env("BITRIX_WEBHOOK_URL"),
     publishing: !!env("UPLOAD_POST_API_KEY"),
     listings: !!env("RINO_BE_API_URL"),
     blob: !!env("BLOB_READ_WRITE_TOKEN"),

@@ -24,7 +24,7 @@ export default async function SettingsPage() {
     ["AI (captions, ideas) · templates until set", st.ai, "ANTHROPIC_API_KEY, GEMINI_API_KEY (or OPENROUTER)"],
     ["Canva templates (optional)", !!process.env.CANVA_CLIENT_ID && !!process.env.CANVA_CLIENT_SECRET, "CANVA_CLIENT_ID, CANVA_CLIENT_SECRET, CANVA_APP_TYPE=service"],
     ["Publishing (Upload-Post)", st.publishing, "UPLOAD_POST_API_KEY"],
-    ["Email notifications (Resend)", st.email, "RESEND_API_KEY, ALERT_EMAILS"],
+    ["Notifications (Bitrix24)", st.notify, "BITRIX_WEBHOOK_URL, ALERT_BITRIX_USER_IDS (optional)"],
     ["Listings (rino_be)", st.listings, "RINO_BE_API_URL"],
     ["Online media storage (Vercel Blob)", st.blob, "BLOB_READ_WRITE_TOKEN (local folder until set)"],
   ];

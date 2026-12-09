@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { TZ } from "@/lib/env";
 import { canApprove } from "@/lib/roles";
 import { aiLabel, modelChain } from "@/lib/ai";
-import { emailConfigured } from "@/lib/integrations/notify";
+import { notifyConfigured } from "@/lib/integrations/notify";
 import { getPublishing, publisher, PLATFORMS } from "@/lib/publish";
 import { PLATFORM_LABEL, STATUS_COLOR, STATUS_LABEL, type ItemWithAssets } from "@/lib/content/queries";
 import { PageHead } from "@/components/PageHead";
@@ -70,8 +70,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const [plan, listings] = await Promise.all([lastRun("content-week"), lastRun("listings")]);
   const chain = modelChain();
   const { modes, note } = await platformModes();
-  const email = emailConfigured();
-  const notes = email ? [] : await db.select().from(schema.notifications).where(isNull(schema.notifications.readAt)).orderBy(desc(schema.notifications.at)).limit(5);
+  const bitrix = notifyConfigured();
+  const notes = await db.select().from(schema.notifications).where(and(isNull(schema.notifications.readAt), eq(schema.notifications.emailed, false))).orderBy(desc(schema.notifications.at)).limit(5);
   const approver = canApprove(me.role);
 
   return (
@@ -89,7 +89,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {notes.length > 0 && (
         <section className="tk-section tk-panel">
-          <h3>Notifications <small>email isn&apos;t set up (RESEND_API_KEY), so they show here</small></h3>
+          <h3>Notifications <small>{bitrix ? "not delivered to Bitrix24, so they show here" : "Bitrix24 isn't set up (BITRIX_WEBHOOK_URL), so they show here"}</small></h3>
           {notes.map((x) => (
             <div key={x.id} className="tk-notif">
               <b>{x.subject}</b> <span className="dim">· {fmt(x.at, tz)}</span>
@@ -140,7 +140,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
             {note && <div className="tk-note" style={{ margin: "4px 0 0" }}>{note}</div>}
           </td></tr>
-          <tr><td className="dim">Notifications</td><td>{email ? "Email (Resend)" : "On this Dashboard (email not set up)"}</td></tr>
+          <tr><td className="dim">Notifications</td><td>{bitrix ? "Bitrix24 notifications (and here if sending fails)" : "On this Dashboard (Bitrix24 not set up)"}</td></tr>
         </tbody></table></div>
       </section>
     </>

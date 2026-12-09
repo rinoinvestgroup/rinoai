@@ -17,7 +17,7 @@ export type CaptionPlatform = "instagram" | "facebook" | "linkedin" | "tiktok" |
 export type Draft = {
   instagram: string; facebook: string; linkedin: string; tiktok: string;
   youtube_title: string; youtube_description: string; instagram_ar: string;
-  hashtags: string[]; youtube_tags: string[]; cta: string;
+  hashtags: string[]; youtube_tags: string[]; cta: string; hook: string;
 };
 
 const DraftSchema = z.object({
@@ -31,6 +31,7 @@ const DraftSchema = z.object({
   hashtags: z.array(z.string()).describe("Hashtags without the # sign, most relevant first (max 15)"),
   youtube_tags: z.array(z.string()).describe("YouTube tags (max 10); empty if YouTube isn't selected"),
   cta: z.string().describe("The call to action used, one short sentence"),
+  hook: z.string().describe("The opening hook: the first line that makes people stop scrolling, under 80 characters, no facts that aren't in the data"),
 });
 
 /** Everything a caption may state as fact for this item. Also used by the checker. */
@@ -161,5 +162,5 @@ export async function writeItem(item: Item, brand: Brand, opts: { reviewerNote?:
     hashtags.youtube = clean(draft.youtube_tags.length ? draft.youtube_tags : tags).slice(0, 10);
   }
   if (wantAr && draft.instagram_ar.trim()) captions.instagram_ar = [draft.instagram_ar.trim(), links.code, permit].filter(Boolean).join("\n\n");
-  return { captions, hashtags, cta: draft.cta, writer, aiNote };
+  return { captions, hashtags, cta: draft.cta, hook: draft.hook.trim().slice(0, 120) || null, writer, aiNote };
 }

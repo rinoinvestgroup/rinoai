@@ -3,13 +3,13 @@ import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
 
 /** Content Studio brand profile. Stored in `settings` under key "brand"; edited in Settings → Brand. */
-export const PLATFORMS = ["instagram", "facebook", "linkedin"] as const;
+export const PLATFORMS = ["instagram", "facebook", "linkedin", "tiktok", "youtube"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export const FORMATS = ["post", "carousel", "story", "reel"] as const;
 export type Format = (typeof FORMATS)[number];
 export const QR_POSITIONS = ["bottom-right", "bottom-left", "top-right", "top-left"] as const;
 
-const perPlatform = <T extends z.ZodType>(t: T) => z.object({ instagram: t, facebook: t, linkedin: t });
+const perPlatform = <T extends z.ZodType>(t: T) => z.object({ instagram: t, facebook: t, linkedin: t, tiktok: t, youtube: t });
 
 export const brandSchema = z.object({
   voice: z.string(),
@@ -54,16 +54,19 @@ export const DEFAULT_BRAND: Brand = {
     { name: "Market insight", target: 10 },
     { name: "Team / company", target: 10 },
   ],
-  languages: { instagram: ["en", "ar"], facebook: ["en"], linkedin: ["en"] },
-  // Owner's starting frequency (2026-12-01): Instagram 4 feed posts + 3 stories, Facebook 3 posts, LinkedIn later.
-  // "post" counts feed posts of any kind (single image or carousel).
+  languages: { instagram: ["en", "ar"], facebook: ["en"], linkedin: ["en"], tiktok: ["en"], youtube: ["en"] },
+  // Scope reset default (docs/SCOPE-RESET.md Step 4): Instagram 4 posts + 3 stories + 1 reel, Facebook 3 posts,
+  // LinkedIn 2 posts, TikTok 2 reels, YouTube 1 short. "post" counts feed posts of any kind (single image or carousel);
+  // "reel" on YouTube = a Short. A reel can go to several platforms (same video).
   frequency: {
-    instagram: { post: 4, carousel: 0, story: 3, reel: 0 },
+    instagram: { post: 4, carousel: 0, story: 3, reel: 1 },
     facebook: { post: 3, carousel: 0, story: 0, reel: 0 },
-    linkedin: { post: 0, carousel: 0, story: 0, reel: 0 },
+    linkedin: { post: 2, carousel: 0, story: 0, reel: 0 },
+    tiktok: { post: 0, carousel: 0, story: 0, reel: 2 },
+    youtube: { post: 0, carousel: 0, story: 0, reel: 1 },
   },
-  bestTimes: { instagram: ["12:00", "19:30"], facebook: ["12:00", "19:30"], linkedin: ["08:30", "12:30"] },
-  hashtags: { instagram: [], facebook: [], linkedin: [] },
+  bestTimes: { instagram: ["12:00", "19:30"], facebook: ["12:00", "19:30"], linkedin: ["08:30", "12:30"], tiktok: ["19:00", "21:00"], youtube: ["17:00"] },
+  hashtags: { instagram: [], facebook: [], linkedin: [], tiktok: [], youtube: [] },
   cta: { whatsappNumber: "", website: "", spainWebsite: "", text: "Message us on WhatsApp", spainBusinessWebsite: "https://spain.rinoinvest.com" },
   regulatoryNotes: [
     "SPAIN: Spain ended its \"golden visa\" (residency through property investment) in 2025. Never promote, mention or imply a golden visa or residency-by-property-investment route for Spain. For residency or investment questions, say our Spain team can explain the current options. [To be checked by the Spain team]",
@@ -82,10 +85,14 @@ export const DEFAULT_BRAND: Brand = {
 
 export async function getBrand(): Promise<Brand> {
   const row = await db.query.settings.findFirst({ where: eq(schema.settings.key, "brand") });
-  const parsed = brandSchema.partial().safeParse(row?.value ?? {});
+  const raw = { ...((row?.value ?? {}) as Record<string, unknown>) };
+  // Platforms added later (TikTok, YouTube) get their defaults inside per-platform settings saved before they existed.
+  for (const k of ["languages", "frequency", "bestTimes", "hashtags"] as const) {
+    if (raw[k] && typeof raw[k] === "object") raw[k] = { ...DEFAULT_BRAND[k], ...(raw[k] as object) };
+  }
+  const parsed = brandSchema.partial().safeParse(raw);
   if (!parsed.success) return DEFAULT_BRAND;
   // Keep only the fields that were actually saved, so fields added later get their defaults.
-  const raw = (row?.value ?? {}) as Record<string, unknown>;
   const saved = Object.fromEntries(Object.entries(parsed.data).filter(([k]) => k in raw)) as Partial<Brand>;
   const rawCta = (raw.cta ?? {}) as Record<string, unknown>;
   const cta = Object.fromEntries(Object.entries(saved.cta ?? {}).filter(([k]) => k in rawCta));

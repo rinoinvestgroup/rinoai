@@ -116,13 +116,15 @@ export const contentItems = pgTable("content_items", {
   scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
   listingId: text("listing_id"),
   brief: text("brief"),
+  hook: text("hook"), // first line / opening idea, written with the captions
+  why: text("why"), // why the planner picked it ("New Dubai listing", "Eid Al Etihad on 2 Dec")
   captions: jsonb("captions").$type<Record<string, string>>().notNull().default({}), // per platform
   // Text and template for the image. Facts here come only from listing data or content/knowledge (rule 2).
   onImage: jsonb("on_image").$type<{
     template?: string; size?: string; headline?: string; subline?: string; facts?: string[];
     bigNumber?: string; source?: string; kind?: string;
     // Composer: "listing" photos without branding (not for Dubai), or the team's own Library files
-    media?: "template" | "listing-photos" | "library"; mediaIds?: number[];
+    media?: "template" | "listing-photos" | "library" | "auto-reel"; mediaIds?: number[]; // auto-reel: video made in Step 6
     // Fill this Canva brand template instead of the built-in renderer (Settings → Canva)
     canvaTemplateId?: string; canvaTemplateTitle?: string;
   }>(),

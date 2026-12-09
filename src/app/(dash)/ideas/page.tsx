@@ -6,7 +6,8 @@ import { modelChain } from "@/lib/ai";
 import { PLATFORM_LABEL } from "@/lib/content/queries";
 import { PageHead } from "@/components/PageHead";
 import { suggestIdeasAction } from "../actions";
-import { dismissIdeaAction } from "./actions";
+import { createDraftFromIdeaAction, dismissIdeaAction } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
 
 const KIND: Record<string, string> = { "spain-business": "Spain Business", "spain-property": "Spain listing", "dubai-property": "Dubai listing", insight: "Market insight", company: "Company", date: "Key date" };
 
@@ -22,6 +23,7 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
         <input className="tk-input" name="topic" placeholder={ai ? "Optional topic, e.g. Spain company setup" : "Topic needs AI (Settings → AI)"} disabled={!ai} />
         <button className="tk-btn">Suggest 10 ideas</button>
       </form>
+      {sp.error && <div className="tk-panel tk-flash bad">{sp.error}</div>}
       {sp.added != null && <div className="tk-panel tk-flash">{Number(sp.added) ? `${sp.added} new ideas${Number(sp.ai) ? ` (${sp.ai} from AI)` : ""}.` : "No new ideas: everything the rules found is already on the list, posted or dismissed."}</div>}
       <section className="tk-section">
         {!ideas.length && <div className="tk-panel">No ideas yet. Press <b>Suggest 10 ideas</b>.</div>}
@@ -33,7 +35,8 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
               <p className="tk-note" style={{ margin: 0 }}>{i.brief}</p>
               <p style={{ margin: "6px 0 10px", fontSize: 12 }}><b>Why:</b> {i.why} <span className="dim">· {i.source === "rules" ? "rule" : i.source}</span></p>
               <div className="tk-actions">
-                <Link className="tk-btn small" href={`/create?idea=${i.id}`}>Create draft</Link>
+                <form action={createDraftFromIdeaAction}><input type="hidden" name="id" value={i.id} /><SubmitButton className="tk-btn small" pending="Making…">{i.format === "reel" ? "Open in Create" : "Create draft"}</SubmitButton></form>
+                <Link className="tk-btn ghost small" href={`/create?idea=${i.id}`}>Edit first</Link>
                 <form action={dismissIdeaAction}><input type="hidden" name="id" value={i.id} /><button className="tk-btn ghost small">Dismiss</button></form>
               </div>
             </article>

@@ -1,7 +1,5 @@
 // Ideas: suggestions for posts. Rules always run (new listings, pillars not covered, upcoming dates, calendar gaps);
 // AI adds ideas on top when a provider is set up. Each idea has a key, so dismissed ideas never come back.
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { TZDate } from "@date-fns/tz";
 import { z } from "zod";
 import { and, desc, gte, inArray, isNotNull, lt, ne, sql } from "drizzle-orm";
@@ -13,14 +11,8 @@ import { platformsFor, type Format } from "@/lib/publish/rules";
 import { pillarKind, ymd } from "./plan";
 
 type NewIdea = typeof schema.ideas.$inferInsert;
-export type KeyDate = { date: string; name: string; markets: string[]; approx?: boolean; greeting?: string };
-
-export async function keyDates(): Promise<KeyDate[]> {
-  try {
-    const json = JSON.parse(await readFile(join(process.cwd(), "content", "key-dates.json"), "utf8")) as { dates?: KeyDate[] };
-    return json.dates ?? [];
-  } catch { return []; }
-}
+export { keyDates, type KeyDate } from "./key-dates";
+import { keyDates } from "./key-dates";
 
 const dayMs = 864e5;
 const fmtDay = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -88,7 +80,7 @@ async function ruleIdeas(brand: Brand, now = new Date()): Promise<NewIdea[]> {
   for (const p of activePlatforms(brand).filter((p) => !week.some((i) => i.platforms.includes(p)))) {
     out.push({
       key: `gap:${p}:${weekKey}`, kind: "spain-business", format: p === "tiktok" || p === "youtube" ? "reel" : "post", platforms: [p],
-      title: `Fill the ${p} gap`, brief: "A Spain Business Formation tip (management's first priority).", why: `No ${p} post in the next 7 days`,
+      title: `Fill the ${({ instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", tiktok: "TikTok", youtube: "YouTube" } as Record<string, string>)[p] ?? p} gap`, brief: "A Spain Business Formation tip (management's first priority).", why: `Nothing on ${p} in the next 7 days`,
       pillar: pillarName("spain-business"), source: "rules",
     });
   }
@@ -129,9 +121,10 @@ async function aiIdeas(brand: Brand, n: number, topic: string, now = new Date())
   });
   if (!r.ok) return [];
   const ids = new Set(listings.map((l) => l.id));
-  return r.data.ideas.slice(0, n).map((i) => {
+  // Property ideas must point at a real listing from the list (rule 2/4); otherwise they're dropped, not reworded.
+  return r.data.ideas.filter((i) => !((i.kind === "spain-property" || i.kind === "dubai-property") && !ids.has(i.listing_id))).slice(0, n).map((i) => {
     const listingId = ids.has(i.listing_id) ? i.listing_id : null;
-    const kind = (i.kind === "spain-property" || i.kind === "dubai-property") && !listingId ? "company" : i.kind;
+    const kind = i.kind;
     const format = i.format as Format;
     return {
       key: `ai:${i.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80)}`, kind, format, platforms: feedFor(brand, format).length ? feedFor(brand, format) : ["instagram"],
@@ -150,4 +143,43 @@ export async function suggestIdeas(n = 10, topic = "") {
   if (!all.length) return { added: 0, ai: 0 };
   const added = await db.insert(schema.ideas).values(all).onConflictDoNothing({ target: schema.ideas.key }).returning({ id: schema.ideas.id, source: schema.ideas.source });
   return { added: added.length, ai: added.filter((a) => a.source !== "rules").length };
+}
+
+/** Next posting slot (Dubai time, one of the platform's best times) at least 30 minutes from now. */
+export function nextBestSlot(times: string[], now = new Date(), tz = TZ()) {
+  const local = new TZDate(now, tz);
+  for (let add = 0; add < 8; add++) {
+    for (const t of [...times].sort()) {
+      const [h, m] = t.split(":").map(Number);
+      const d = new TZDate(local.getFullYear(), local.getMonth(), local.getDate() + add, h, m, 0, tz);
+      if (+d > +now + 30 * 60e3) return new Date(+d);
+    }
+  }
+  return new Date(+now + 864e5);
+}
+
+/**
+ * Turns an idea into the composer's input (same choices the Create page makes when opened from an idea), so
+ * "Create draft" is one click. Reels return null: they need a video, so they open in Create instead.
+ */
+export async function ideaToComposeInput(idea: typeof schema.ideas.$inferSelect, brand: Brand) {
+  if (idea.format === "reel" || idea.format === "video") return null;
+  if ((idea.kind === "spain-property" || idea.kind === "dubai-property") && !idea.listingId) return null; // pick a real listing in Create
+  const { postReadyFacts, postReadyByFile } = await import("./knowledge");
+  const { bestTimesFor } = await import("./compose");
+  const format = idea.format as "post" | "carousel" | "story";
+  const scheduledAt = nextBestSlot(bestTimesFor(brand, idea.platforms[0] ?? "instagram")).toISOString();
+  const base = { format, platforms: idea.platforms, brief: idea.brief, scheduledAt };
+  if (idea.listingId) return { ...base, source: { type: "listing" as const, listingId: idea.listingId, style: "branded" as const } };
+  if (idea.kind === "date") return { ...base, source: { type: "template" as const, kind: "greeting" as const, headline: idea.title.replace(/ greeting$/i, "").slice(0, 90), facts: [] } };
+  if (idea.kind === "insight") {
+    const f = (await postReadyByFile()).flatMap((x) => x.facts).find((x) => /\d/.test(x));
+    if (f) return { ...base, source: { type: "template" as const, kind: "insight" as const, headline: "Why Spain", facts: [f], bigNumber: (f.match(/[€$]?\d[\d,.]*\+?(?:\s?(?:million|%|bn|billion))?/i) ?? [""])[0] || undefined } };
+  }
+  if (idea.kind === "spain-business") {
+    const facts = (await postReadyFacts("spain-business-formation.md")).slice(0, format === "story" ? 1 : 3);
+    if (facts.length) return { ...base, source: { type: "template" as const, kind: "spain-business" as const, headline: format === "story" ? "Spain Business Formation" : "3 things to know before opening a company in Spain", facts } };
+  }
+  const company = [...(await postReadyFacts("about-rino.md")), ...(await postReadyFacts("spain-properties.md")), ...(await postReadyFacts("dubai-properties.md"))];
+  return { ...base, source: { type: "template" as const, kind: "company" as const, headline: "RINO Invest Group", facts: company.slice(0, 1) } };
 }

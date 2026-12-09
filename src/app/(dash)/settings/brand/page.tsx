@@ -4,7 +4,7 @@ import { PageHead } from "@/components/PageHead";
 import { saveBrandAction } from "./actions";
 import { PastPosts } from "./PastPosts";
 
-const P_LABEL = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn" } as const;
+const P_LABEL = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn", tiktok: "TikTok", youtube: "YouTube" } as const;
 
 export default async function BrandPage() {
   await requireRole("admin", "approver");

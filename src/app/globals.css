@@ -291,3 +291,71 @@ a { color: inherit; text-decoration: none; }
 .tk-phone-youtube .tk-phone-top b { color: #f00; }
 .tk-phone-tiktok { background: #111; color: #fff; }
 .tk-phone-tiktok .tk-phone-top { border-color: #222; }
+
+/* ── Step 5: Calendar ─────────────────────────────────────────── */
+.tk-seg a { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text); text-decoration: none; }
+.tk-seg a[aria-current="page"] { background: var(--brand-navy); border-color: var(--brand-navy); color: #fff; }
+.tk-cal-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.tk-cal-bar .tk-actions { align-items: center; flex-wrap: wrap; }
+.tk-cal-title { font-family: var(--display); font-size: 18px; min-width: 150px; text-align: center; }
+.tk-cal-filters { flex-wrap: wrap; }
+.tk-cal-filters .tk-select { flex: 0 1 170px; }
+.tk-cal { display: flex; flex-direction: column; gap: 8px; }
+.tk-cal[aria-busy="true"] { opacity: .6; }
+.tk-cal-head, .tk-cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.tk-cal-head div { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 0 6px; }
+.tk-cal-gaps { font-size: 12px; color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: 8px; padding: 4px 8px; margin-bottom: 4px; }
+.tk-cal-day { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 110px; padding: 6px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.tk-cal-day.out { background: transparent; }
+.tk-cal-day.out .tk-cal-date { opacity: .5; }
+.tk-cal-day.past { background: var(--bg); }
+.tk-cal-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tk-cal-day.over { border-color: var(--brand-navy); border-style: dashed; background: color-mix(in srgb, var(--brand-navy) 5%, var(--panel)); }
+.tk-cal-date { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tk-cal-dow { display: none; }
+.tk-cal-chip { display: flex; gap: 6px; align-items: flex-start; text-decoration: none; color: var(--text); background: var(--bg-2, #f7f8fa); border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 7px; padding: 4px; font-size: 11px; line-height: 1.3; cursor: grab; min-width: 0; }
+.tk-cal-chip.locked { cursor: pointer; }
+.tk-cal-chip:hover { border-color: var(--line-2); box-shadow: var(--shadow); }
+.tk-cal-chip img, .tk-cal-nothumb { width: 30px; height: 38px; object-fit: cover; border-radius: 4px; flex: 0 0 30px; background: var(--line); }
+.tk-cal-chip-body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.tk-cal-chip-top { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+.tk-cal-chip-title { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tk-cal-chip-status { color: var(--c); font-weight: 600; font-size: 10px; filter: brightness(.85); }
+.tk-pbadge { font-size: 9px; font-weight: 700; color: #fff; border-radius: 4px; padding: 0 3px; line-height: 14px; }
+.tk-cal-block { background: var(--bad); color: #fff; border-radius: 50%; width: 14px; height: 14px; display: inline-grid; place-items: center; font-size: 10px; font-weight: 700; }
+.tk-cal-v-week .tk-cal-day { min-height: 320px; }
+@media (max-width: 860px) {
+  .tk-cal-head { display: none; }
+  .tk-cal-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .tk-cal-day { min-height: 0 !important; }
+  .tk-cal-day.out { display: none; }
+  .tk-cal-day:not(:has(.tk-cal-chip)) { padding: 4px 8px; flex-direction: row; }
+  .tk-cal-dow { display: inline; }
+  .tk-cal-chip { font-size: 13px; }
+  .tk-cal-chip img, .tk-cal-nothumb { width: 40px; height: 50px; flex-basis: 40px; }
+  .tk-cal-title { min-width: 0; }
+}
+
+/* ── Step 5: Approvals queue (phone first) ────────────────────── */
+.tk-queue { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.tk-qcard { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 20px; }
+.tk-qtitle { margin: 6px 0 2px; font-size: 15px; color: var(--text); }
+.tk-qmedia { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.tk-qmedia img, .tk-qmedia video { height: 300px; width: auto; max-width: 85%; border-radius: 10px; border: 1px solid var(--line); scroll-snap-align: start; flex: 0 0 auto; object-fit: cover; background: var(--line); }
+.tk-qempty { height: 120px; border-radius: 10px; display: grid; place-items: center; }
+.tk-qhook { margin: 0; font-style: italic; color: var(--muted); }
+.tk-qcaps details { border-top: 1px solid var(--line); padding: 6px 0; }
+.tk-qcaps summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.tk-qcaps p { white-space: pre-wrap; margin: 6px 0 0; font-size: 13px; line-height: 1.5; }
+.tk-flag.dim { opacity: .7; }
+.tk-qactions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; border-top: 1px solid var(--line); padding-top: 10px; }
+.tk-qactions > .tk-link { margin-left: auto; align-self: center; font-size: 13px; }
+.tk-qmore summary { list-style: none; }
+.tk-qmore summary::-webkit-details-marker { display: none; }
+.tk-qmore[open] { flex-basis: 100%; }
+.tk-qform { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+@media (max-width: 640px) {
+  .tk-qmedia img, .tk-qmedia video { height: 260px; }
+  .tk-qactions .tk-btn, .tk-qactions form { flex: 1 1 auto; }
+  .tk-qactions .tk-btn { min-height: 44px; }
+}

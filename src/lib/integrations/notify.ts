@@ -1,37 +1,29 @@
 import { db, schema } from "@/db";
-import { env, envList } from "../env";
+import { env } from "../env";
+import { bitrixConfigured, bitrixNotify } from "./bitrix";
 
-export const emailConfigured = () => !!(env("RESEND_API_KEY") && envList("ALERT_EMAILS").length);
+/** Notifications go to Bitrix24 (owner's choice, 2026-12-09) through the existing inbound webhook. */
+export const notifyConfigured = () => bitrixConfigured();
 
 /**
- * Tells the team something (owner's choice, scope reset Step 0: Resend email).
- * Always saved in `notifications`, so the Dashboard shows it; emailed too when RESEND_API_KEY and ALERT_EMAILS are set.
- * Before a sending domain is verified in Resend, keep ALERT_FROM_EMAIL empty: onboarding@resend.dev can only
- * send to the Resend account's own email.
+ * Tells the team something ("week ready for approval", failures).
+ * Always saved in `notifications` (the Dashboard shows unread ones if Bitrix24 isn't set up or sending failed);
+ * sent as a Bitrix24 notification when BITRIX_WEBHOOK_URL is set (to ALERT_BITRIX_USER_IDS, else the webhook's user).
+ * `emailed` in the table means "delivered outside TICK".
  */
 export async function notify(subject: string, message: string, link?: string) {
-  let emailed = false;
-  let result = "shown on the Dashboard (email not set up)";
-  if (emailConfigured()) {
+  let sent = false;
+  let result = "shown on the Dashboard (Bitrix24 not set up)";
+  if (notifyConfigured()) {
     const app = (env("APP_URL") ?? "http://localhost:3000").replace(/\/$/, "");
     try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: env("ALERT_FROM_EMAIL") ?? "TICK <onboarding@resend.dev>",
-          to: envList("ALERT_EMAILS"),
-          subject: `TICK · ${subject}`,
-          text: `${message}\n\nOpen TICK: ${app}${link ?? "/"}`,
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-      emailed = res.ok;
-      result = res.ok ? "email sent" : `email failed (${res.status}: ${(await res.text()).slice(0, 200)})`;
+      const n = await bitrixNotify(`[b]TICK · ${subject}[/b]\n${message}\n${app}${link ?? "/"}`);
+      sent = n > 0;
+      result = sent ? `sent to ${n} Bitrix24 user${n === 1 ? "" : "s"}` : "no Bitrix24 user to notify";
     } catch (e) {
-      result = `email failed (${(e as Error).message})`;
+      result = `Bitrix24 failed (${(e as Error).message.slice(0, 200)})`;
     }
   }
-  await db.insert(schema.notifications).values({ subject, message, link: link ?? null, emailed });
+  await db.insert(schema.notifications).values({ subject, message, link: link ?? null, emailed: sent });
   return result;
 }

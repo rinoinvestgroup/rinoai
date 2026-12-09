@@ -22,15 +22,17 @@ export async function processItem(item: Item, brand: Brand, opts: { reviewerNote
   try {
     // AI chain first, template captions if no model answers (never blocks).
     const w = await writeItem(item, brand, { reviewerNote: opts.reviewerNote });
-    [next] = await db.update(schema.contentItems).set({ captions: w.captions, hashtags: w.hashtags, cta: w.cta, writtenBy: w.writer, updatedAt: new Date() })
+    [next] = await db.update(schema.contentItems).set({ captions: w.captions, hashtags: w.hashtags, cta: w.cta, hook: w.hook, writtenBy: w.writer, updatedAt: new Date() })
       .where(eq(schema.contentItems.id, item.id)).returning();
     if (w.aiNote) notes.push(w.aiNote);
     await logEvent(item.id, opts.reviewerNote ? opts.actor ?? "ai" : "ai", opts.reviewerNote ? "revised" : "generated", { writer: w.writer, previous: opts.reviewerNote ? item.captions : undefined, note: opts.reviewerNote });
   } catch (e) {
     errors.push(`Writer: ${(e as Error).message}`);
   }
+  // Reels planned without a video stay drafts until one exists (auto-made in Step 6, or uploaded in Create).
+  const needsVideo = (next.format === "reel" || next.format === "video") && next.onImage?.media !== "library";
   try {
-    if (!opts.reviewerNote) await renderItem(next, brand); // the image only depends on data, so a caption fix doesn't re-render
+    if (!opts.reviewerNote && !needsVideo) await renderItem(next, brand); // the image only depends on data, so a caption fix doesn't re-render
   } catch (e) {
     errors.push(`Image: ${(e as Error).message}`);
   }
@@ -39,7 +41,7 @@ export async function processItem(item: Item, brand: Brand, opts: { reviewerNote
   for (const msg of notes) compliance.flags.push({ code: "ai_fallback", message: `Template captions. ${msg.slice(0, 300)}`, blocking: false });
   const hasCaptions = Object.keys(next.captions ?? {}).length > 0;
   [next] = await db.update(schema.contentItems).set({
-    compliance, status: hasCaptions ? "needs_review" : "draft", error: errors.join(" · ") || null, updatedAt: new Date(),
+    compliance, status: hasCaptions && !compliance.flags.some((f) => f.code === "needs_video") ? "needs_review" : "draft", error: errors.join(" · ") || null, updatedAt: new Date(),
   }).where(eq(schema.contentItems.id, item.id)).returning();
   return next;
 }
