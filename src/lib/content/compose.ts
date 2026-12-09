@@ -32,6 +32,8 @@ export const ComposeInput = z.object({
     z.object({ type: z.literal("library"), mediaIds: z.array(z.number().int()).min(1, "Pick at least one file") }),
   ]),
   brief: z.string().max(500).default(""),
+  // Optional Canva brand template for the image (listing "branded" or template sources). Empty = built-in renderer.
+  canva: z.object({ id: z.string().min(1).max(100), title: z.string().max(200) }).nullable().optional(),
   scheduledAt: z.string().nullable(), // ISO
 });
 export type ComposeInput = z.infer<typeof ComposeInput>;
@@ -94,6 +96,8 @@ export async function saveComposed(input: ComposeInput, brand: Brand, actor: { u
     pillarK = "company";
     onImage = { kind: "upload", media: "library", mediaIds: src.mediaIds };
   }
+  const useCanva = input.canva && ((src.type === "listing" && src.style === "branded") || src.type === "template");
+  if (useCanva) onImage = { ...onImage, canvaTemplateId: input.canva!.id, canvaTemplateTitle: input.canva!.title };
   const pillar = brand.pillars.find((p) => pillarKind(p.name) === pillarK)?.name ?? null;
   const scheduledAt = input.scheduledAt ? new Date(input.scheduledAt) : null;
   if (scheduledAt && Number.isNaN(+scheduledAt)) throw new Error("The schedule time isn't valid.");

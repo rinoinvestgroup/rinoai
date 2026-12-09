@@ -12,8 +12,9 @@ export type ComposerData = {
   tz: string; listings: Listing[]; media: Media[]; facts: { file: string; facts: string[] }[];
   platforms: string[]; support: Record<string, string[]>; bestTimes: Record<string, string[]>;
   arabic: boolean; ai: string; storage: "local" | "blob"; canApprove: boolean;
+  canva: { id: string; title: string; listing: boolean }[]; // ready Canva brand templates (Settings → Canva)
 };
-type OnImage = { kind?: string; media?: string; mediaIds?: number[]; headline?: string; facts?: string[]; bigNumber?: string };
+type OnImage = { kind?: string; media?: string; mediaIds?: number[]; headline?: string; facts?: string[]; bigNumber?: string; canvaTemplateId?: string; canvaTemplateTitle?: string };
 type IdeaStart = { id: number; title: string; brief: string; kind: string; format: string; platforms: string[]; listingId: string | null };
 export type ComposerStart = null
   | { kind: "item"; item: ComposerItem; brief: string; listingId: string | null; onImage: OnImage }
@@ -93,6 +94,8 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
   const [bigNumber, setBigNumber] = useState(init.bigNumber);
   const [mediaIds, setMediaIds] = useState<number[]>(init.mediaIds);
   const [when, setWhen] = useState(init.when);
+  const startCanva = start?.kind === "item" && start.onImage.canvaTemplateId ? { id: start.onImage.canvaTemplateId, title: start.onImage.canvaTemplateTitle ?? "Canva template" } : null;
+  const [canva, setCanva] = useState<{ id: string; title: string } | null>(startCanva);
   const [market, setMarket] = useState<"all" | "spain" | "dubai">("all");
   const [q, setQ] = useState("");
   const [item, setItem] = useState<ComposerItem | null>(start?.kind === "item" ? start.item : null);
@@ -122,7 +125,7 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
     setMsg(r.ok ? { ok: true, text: r.note ? r.note : "Done." } : { ok: false, text: r.error });
   };
   const input = () => ({
-    id: item?.id, format, platforms: chosen, brief, scheduledAt: when ? fromLocal(when, tz) : null,
+    id: item?.id, format, platforms: chosen, brief, scheduledAt: when ? fromLocal(when, tz) : null, canva: canvaUsable ? canva : null,
     source: source === "listing" ? { type: "listing", listingId, style }
       : source === "library" ? { type: "library", mediaIds }
         : { type: "template", kind, headline, facts, bigNumber: kind === "insight" && bigNumber ? bigNumber : undefined },
@@ -139,6 +142,8 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
   };
   const toggleFact = (f: string) => setFacts((x) => (x.includes(f) ? x.filter((y) => y !== f) : [...x, f].slice(-maxFacts(kind, format))));
   const toggleMedia = (id: number) => setMediaIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : multi ? [...x, id].slice(0, 10) : [id]));
+  const canvaUsable = (source === "listing" && style === "branded") || source === "template";
+  const canvaChoices = data.canva.filter((t) => (source === "listing" ? t.listing : !t.listing));
   const blocking = item?.compliance?.flags.filter((f) => f.blocking) ?? [];
 
   return (
@@ -216,6 +221,17 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
                 </>
               )}
             </>
+          )}
+
+          {canvaUsable && (data.canva.length > 0 || canva) && (
+            <label className="tk-field" style={{ marginTop: 10 }}>Design
+              <select className="tk-select" value={canva?.id ?? ""} onChange={(e) => { const t = data.canva.find((x) => x.id === e.target.value); setCanva(t ? { id: t.id, title: t.title } : null); }}>
+                <option value="">Built-in Rino template (free)</option>
+                {canva && !canvaChoices.some((t) => t.id === canva.id) && <option value={canva.id}>Canva: {canva.title}</option>}
+                {canvaChoices.map((t) => <option key={t.id} value={t.id}>Canva: {t.title}</option>)}
+              </select>
+              {canva && <span className="tk-note" style={{ margin: "4px 0 0" }}>Canva fills the template from TICK&apos;s data. About US$0.10 per page in Canva API credits.</span>}
+            </label>
           )}
 
           {source === "library" && (

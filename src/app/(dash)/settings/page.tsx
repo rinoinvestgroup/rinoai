@@ -16,11 +16,13 @@ export default async function SettingsPage() {
   const links: [string, string, string, boolean][] = [
     ["/settings/brand", "Brand", "Voice, priorities, pillars, posting frequency, hashtags, CTAs, regulatory notes, Dubai permit, past posts", true],
     ["/settings/ai", "AI", "Which AI writes captions and ideas, test it, cost this month", true],
+    ["/settings/canva", "Canva", "Fill Rino's Canva brand templates, test them, credits this month", true],
     ["/settings/accounts", "Accounts", "Connect Instagram, Facebook, LinkedIn, YouTube and TikTok", admin],
     ["/settings/users", "Users", "Who can sign in: admin, approver, editor", admin],
   ];
   const services: [string, boolean, string][] = [
-    ["AI (captions, ideas) · templates until set", st.ai, "OPENROUTER_API_KEY (or ANTHROPIC / GEMINI)"],
+    ["AI (captions, ideas) · templates until set", st.ai, "ANTHROPIC_API_KEY, GEMINI_API_KEY (or OPENROUTER)"],
+    ["Canva templates (optional)", !!process.env.CANVA_CLIENT_ID && !!process.env.CANVA_CLIENT_SECRET, "CANVA_CLIENT_ID, CANVA_CLIENT_SECRET, CANVA_APP_TYPE=service"],
     ["Publishing (Upload-Post)", st.publishing, "UPLOAD_POST_API_KEY"],
     ["Email notifications (Resend)", st.email, "RESEND_API_KEY, ALERT_EMAILS"],
     ["Listings (rino_be)", st.listings, "RINO_BE_API_URL"],

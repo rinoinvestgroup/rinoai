@@ -123,6 +123,8 @@ export const contentItems = pgTable("content_items", {
     bigNumber?: string; source?: string; kind?: string;
     // Composer: "listing" photos without branding (not for Dubai), or the team's own Library files
     media?: "template" | "listing-photos" | "library"; mediaIds?: number[];
+    // Fill this Canva brand template instead of the built-in renderer (Settings → Canva)
+    canvaTemplateId?: string; canvaTemplateTitle?: string;
   }>(),
   hashtags: jsonb("hashtags").$type<Record<string, string[]>>().notNull().default({}),
   cta: text("cta"),
@@ -231,6 +233,22 @@ export const aiCalls = pgTable("ai_calls", {
   ms: integer("ms"),
   error: text("error"),
 }, (t) => [index("ai_calls_at_idx").on(t.at)]);
+
+/** Every Canva Connect job (autofill, export, upload), for credits used this month in Settings → Canva. */
+export const canvaJobs = pgTable("canva_jobs", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  kind: text("kind").notNull(), // autofill | export | upload | test
+  templateId: text("template_id"),
+  designId: text("design_id"),
+  designUrl: text("design_url"), // "edit in Canva" link
+  itemId: integer("item_id"),
+  pages: integer("pages"),
+  credits: integer("credits").notNull().default(0), // autofill: 10 per page (US$0.01 each)
+  ok: boolean("ok").notNull(),
+  ms: integer("ms"),
+  error: text("error"),
+}, (t) => [index("canva_jobs_at_idx").on(t.at)]);
 
 /** Messages for the team ("week ready for approval", failures). Emailed when Resend is set up, always shown on the Dashboard. */
 export const notifications = pgTable("notifications", {

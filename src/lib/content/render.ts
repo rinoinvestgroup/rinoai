@@ -5,6 +5,8 @@ import type { Brand } from "@/lib/brand";
 import { builtin, type CreativeCopy, type CreativeRequest, type SizeName, type TemplateName } from "@/lib/creative";
 import { listingFacts } from "@/lib/listings/facts";
 import { putFile } from "@/lib/storage";
+import { fillAndExport } from "@/lib/creative/canva-render";
+import sharp from "sharp";
 
 type Item = typeof schema.contentItems.$inferSelect;
 
@@ -53,6 +55,24 @@ export async function renderItem(item: Item, brand: Brand) {
       itemId: item.id, kind: "image", role: one ? "main" : `slide-${i + 1}`, position: i, url, source: "listing_photo", prompt: listing.id,
     })));
     return photos.length;
+  }
+
+  // A Canva brand template (Settings → Canva). Same rules: real listing data and photos only, permit on Dubai images.
+  if (o.canvaTemplateId) {
+    if (listing?.market === "dubai" && !listing.permitNumber) throw new Error("Dubai listing without a DLD permit number can't be posted.");
+    const r = await fillAndExport(o.canvaTemplateId, { brand, listing: listing ? listingFacts(listing) : null, onImage: o, trackingCode: item.trackingCode },
+      `${item.trackingCode ?? item.id} ${item.brief ?? ""}`.trim(), item.id);
+    const pngs = one ? r.pngs.slice(0, 1) : r.pngs.slice(0, 10);
+    await db.delete(schema.contentAssets).where(eq(schema.contentAssets.itemId, item.id));
+    const rows = [];
+    for (const [i, png] of pngs.entries()) {
+      const meta = await sharp(png).metadata();
+      const role = one ? (item.format === "story" ? "story" : "main") : `slide-${i + 1}`;
+      const f = await putFile(`content/${item.planWeek ?? "unplanned"}/${item.trackingCode ?? item.id}-canva-${role}.png`, png, "image/png");
+      rows.push({ itemId: item.id, kind: "image", role, position: i, width: meta.width ?? null, height: meta.height ?? null, url: f.url, source: "canva", prompt: `canva:${o.canvaTemplateId}${r.editUrl ? ` ${r.editUrl}` : ""}` });
+    }
+    if (rows.length) await db.insert(schema.contentAssets).values(rows);
+    return rows.length;
   }
 
   const slides = await builtin.render(creativeRequest(item, listing, brand), brand);

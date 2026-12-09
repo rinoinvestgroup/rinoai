@@ -36,6 +36,7 @@ export const SECTIONS = [
   { href: "/settings/accounts", label: "Accounts", roles: ["admin"], nav: [] },
   { href: "/settings/users", label: "Users", roles: ["admin"], nav: [] },
   { href: "/settings/ai", label: "AI", roles: ["admin", "approver"], nav: [] },
+  { href: "/settings/canva", label: "Canva", roles: ["admin", "approver"], nav: [] },
   { href: "/settings", label: "Settings", roles: ["admin", "approver"] },
 ] as const satisfies readonly Section[];
 

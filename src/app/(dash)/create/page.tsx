@@ -10,6 +10,8 @@ import { listMedia } from "@/lib/library";
 import { bestTimesFor } from "@/lib/content/compose";
 import { postReadyByFile } from "@/lib/content/knowledge";
 import { viewOf } from "@/lib/content/composer-view";
+import { savedCanvaTemplates } from "@/lib/creative/canva-templates";
+import { canvaConfigured } from "@/lib/integrations/canva";
 import { PLATFORMS, SUPPORT } from "@/lib/publish/rules";
 import { PageHead } from "@/components/PageHead";
 import { Composer, type ComposerData, type ComposerStart } from "./Composer";
@@ -42,6 +44,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
     ai: aiLabel(),
     storage: storageBackend(),
     canApprove: canApprove(me.role),
+    canva: canvaConfigured() ? ((await savedCanvaTemplates())?.templates ?? []).filter((t) => !t.unknown.length).map((t) => ({ id: t.id, title: t.title, listing: t.listing })) : [],
   };
 
   // Open an existing item (?id=), or start from an idea (?idea=).
