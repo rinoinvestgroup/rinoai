@@ -2,7 +2,7 @@ import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireRole } from "@/lib/auth";
-import { aiProvider } from "@/lib/ai";
+import { modelChain } from "@/lib/ai";
 import { PLATFORM_LABEL } from "@/lib/content/queries";
 import { PageHead } from "@/components/PageHead";
 import { suggestIdeasAction } from "../actions";
@@ -14,7 +14,7 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
   await requireRole();
   const sp = await searchParams;
   const ideas = await db.select().from(schema.ideas).where(eq(schema.ideas.status, "new")).orderBy(desc(schema.ideas.createdAt)).limit(60);
-  const ai = aiProvider() !== "none";
+  const ai = modelChain("ideas").length > 0;
   return (
     <>
       <PageHead title="Ideas" sub={ai ? "From rules (new listings, gaps, dates) and AI. Dismissed ideas don't come back." : "From rules: new listings, pillars not covered, key dates, calendar gaps. AI ideas start when an AI key is set (Settings → AI)."} />

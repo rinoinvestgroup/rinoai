@@ -84,6 +84,7 @@ function system(brand: Brand, knowledge: string) {
     "- Every number you write must appear in FACTS or COMPANY KNOWLEDGE. If unsure, leave the number out.",
     "- No claims of returns, yields, ROI, price growth, 'sold', or guarantees. Don't mention residency or visas.",
     "- Don't write hashtags inside the captions; return them in the hashtags list (max 15, include the brand's standard ones).",
+    "- Place hashtags only for the item's own city or area (e.g. no Costa del Sol tags on a Madrid listing, no Marbella tags on a Dubai post).",
     "- Don't write links, the DLD permit number or the tracking code; they are added automatically.",
     "- Instagram: 60-150 words, short paragraphs, end with the call to action. Facebook: same facts, slightly more explanatory. LinkedIn: professional, 50-120 words, no emojis. TikTok: one or two short lines. YouTube: a clear title and a 2-4 sentence description.",
     "- Write only the platforms asked for; return an empty string for the others.",
@@ -112,7 +113,8 @@ async function aiDraft(item: Item, brand: Brand, listing: Listing | null, wantAr
     examples.length ? `STYLE EXAMPLES (copy tone and structure only, never their facts):\n${examples.map((e) => `[${e.platform}] ${e.caption.slice(0, 600)}`).join("\n---\n")}` : "",
     reviewerNote ? `REVIEWER NOTE — rewrite to follow this, keeping every hard rule:\n${reviewerNote}\nPREVIOUS VERSION:\n${JSON.stringify(item.captions)}` : "",
   ].filter(Boolean).join("\n\n");
-  return generateJson({ task: "captions", schema: DraftSchema, system: system(brand, await knowledgeText()), user });
+  // AI_MODEL_ARABIC (optional) picks a different first model when an Arabic caption is needed.
+  return generateJson({ task: wantAr ? "arabic" : "captions", schema: DraftSchema, system: system(brand, await knowledgeText()), user });
 }
 
 /**

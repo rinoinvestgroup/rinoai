@@ -3,7 +3,7 @@ import { db, schema } from "@/db";
 import { requireRole } from "@/lib/auth";
 import { getBrand } from "@/lib/brand";
 import { TZ } from "@/lib/env";
-import { aiProvider, modelChain } from "@/lib/ai";
+import { aiLabel } from "@/lib/ai";
 import { canApprove } from "@/lib/roles";
 import { storageBackend } from "@/lib/storage";
 import { listMedia } from "@/lib/library";
@@ -32,7 +32,6 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
 
   const media = (await listMedia(120)).map((m) => ({ id: m.id, kind: m.kind, url: m.url, filename: m.filename, width: m.width, height: m.height, durationSec: m.durationSec ? Number(m.durationSec) : null }));
   const facts = (await postReadyByFile()).filter((f) => f.facts.length);
-  const provider = aiProvider();
 
   const data: ComposerData = {
     tz: TZ(),
@@ -40,7 +39,7 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
     media, facts, platforms: [...PLATFORMS], support: SUPPORT,
     bestTimes: Object.fromEntries(PLATFORMS.map((p) => [p, bestTimesFor(brand, p)])),
     arabic: (brand.languages.instagram ?? []).includes("ar"),
-    ai: provider === "none" ? "Templates (no AI key)" : `${provider} · ${modelChain(provider)[0] ?? ""}`,
+    ai: aiLabel(),
     storage: storageBackend(),
     canApprove: canApprove(me.role),
   };

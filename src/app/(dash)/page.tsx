@@ -6,7 +6,7 @@ import { db, schema } from "@/db";
 import { requireRole } from "@/lib/auth";
 import { TZ } from "@/lib/env";
 import { canApprove } from "@/lib/roles";
-import { aiProvider, modelChain } from "@/lib/ai";
+import { aiLabel, modelChain } from "@/lib/ai";
 import { emailConfigured } from "@/lib/integrations/notify";
 import { getPublishing, publisher, PLATFORMS } from "@/lib/publish";
 import { PLATFORM_LABEL, STATUS_COLOR, STATUS_LABEL, type ItemWithAssets } from "@/lib/content/queries";
@@ -68,8 +68,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const lastRun = async (job: string) => (await db.select().from(schema.syncRuns).where(eq(schema.syncRuns.job, job)).orderBy(desc(schema.syncRuns.startedAt)).limit(1))[0];
   const [plan, listings] = await Promise.all([lastRun("content-week"), lastRun("listings")]);
-  const provider = aiProvider();
-  const chain = modelChain(provider);
+  const chain = modelChain();
   const { modes, note } = await platformModes();
   const email = emailConfigured();
   const notes = email ? [] : await db.select().from(schema.notifications).where(isNull(schema.notifications.readAt)).orderBy(desc(schema.notifications.at)).limit(5);
@@ -134,7 +133,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="tk-table-wrap"><table className="tk-table"><tbody>
           <tr><td className="dim">Weekly plan</td><td>Next: {fmt(new Date(+nextPlan), tz)} (once TICK is online) · Last: {plan ? `${fmt(plan.startedAt, tz)} · ${plan.status}` : "never"}</td></tr>
           <tr><td className="dim">Listings sync</td><td>Last: {listings ? `${fmt(listings.startedAt, tz)} · ${listings.status}${listings.rows ? ` · ${listings.rows} listings` : ""}` : "never"}</td></tr>
-          <tr><td className="dim">AI</td><td>{provider === "none" ? <>Template captions (no AI key) · <Link className="tk-link" href="/settings/ai">set up</Link></> : <>{provider} · {chain[0]}{chain.length > 1 ? ` (+${chain.length - 1} fallback)` : ""}</>}</td></tr>
+          <tr><td className="dim">AI</td><td>{chain.length ? aiLabel() : <>Template captions (no AI key) · <Link className="tk-link" href="/settings/ai">set up</Link></>}</td></tr>
           <tr><td className="dim">Platforms</td><td>
             <div className="tk-modes">
               {modes.map((m) => <span key={m.pl} className="tk-chip" style={{ ["--c" as string]: m.mode === "Live" ? "var(--good)" : m.mode === "Dry run" ? "var(--warn)" : "var(--faint)" }}>{PLATFORM_LABEL[m.pl]}: {m.mode}</span>)}
