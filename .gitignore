@@ -43,3 +43,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# never commit: dependencies/build output at any depth, scratch and backup files, local tool settings
+node_modules/
+.next/
+scratchpad/
+*.backup
+*.bak
+*.orig
+*~
+.claude/settings.local.json

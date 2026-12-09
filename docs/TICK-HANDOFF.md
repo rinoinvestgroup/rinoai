@@ -247,7 +247,7 @@ parts that don't need it, and list what's waiting.
   `experimental.serverActions.bodySizeLimit = "4mb"`.
 
 ### 8.3 Content sources
-- **Listings API (rino_be):** `GET https://mmgapuw326.ap-south-1.awsapprunner.com/api/items?page=&limit=`
+- **Listings API (rino_be):** `GET <RINO_BE_API_URL from .env.local>/items?page=&limit=`
   (public, no auth for reads; response `{success,page,limit,total,count,data[]}`). Found in rino_frontend
   `src/services/httpServices.ts`. Stored in `.env.local` as `RINO_BE_API_URL` (…`/api`).
   - 229 items: 132 Spain, 94 UAE, 3 Argentina (skipped). **Permit field: `dld_permit_number`** — filled on 35/94 UAE.

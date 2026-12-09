@@ -1,5 +1,5 @@
 import {
-  pgTable, text, integer, bigint, timestamp, boolean, numeric, serial, date, jsonb, primaryKey, uniqueIndex, index,
+  pgTable, text, integer, bigint, timestamp, boolean, numeric, serial, date, jsonb, primaryKey, index,
 } from "drizzle-orm/pg-core";
 
 /** People who can sign in to TICK. */
@@ -14,42 +14,6 @@ export const users = pgTable("users", {
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
-
-/** UNUSED since the scope reset (kept by the owner's choice, 2026-12-08). Ad spend per campaign per day (Meta, LinkedIn). */
-export const adSpendDaily = pgTable("ad_spend_daily", {
-  day: date("day").notNull(),
-  platform: text("platform").notNull(), // meta | linkedin
-  campaignId: text("campaign_id").notNull(),
-  campaignName: text("campaign_name"),
-  team: text("team"),
-  spendAed: numeric("spend_aed").notNull().default("0"),
-  impressions: integer("impressions").notNull().default(0),
-  clicks: integer("clicks").notNull().default(0),
-  platformLeads: integer("platform_leads").notNull().default(0),
-}, (t) => [primaryKey({ columns: [t.day, t.platform, t.campaignId] })]);
-
-/** UNUSED since the scope reset. Social accounts per day. */
-export const socialDaily = pgTable("social_daily", {
-  day: date("day").notNull(),
-  platform: text("platform").notNull(), // instagram | facebook | linkedin | whatsapp
-  followers: integer("followers"),
-  reach: integer("reach"),
-  dmsIn: integer("dms_in").notNull().default(0),
-  dmsAiAnswered: integer("dms_ai_answered").notNull().default(0),
-  dmsHumanAnswered: integer("dms_human_answered").notNull().default(0),
-}, (t) => [primaryKey({ columns: [t.day, t.platform] })]);
-
-/** UNUSED since the scope reset. Alerts raised by the old alerts job. */
-export const alerts = pgTable("alerts", {
-  id: serial("id").primaryKey(),
-  rule: text("rule").notNull(),
-  entityKey: text("entity_key").notNull(),
-  severity: text("severity").notNull().default("warning"), // info | warning | critical
-  message: text("message").notNull(),
-  firedAt: timestamp("fired_at", { withTimezone: true }).notNull().defaultNow(),
-  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-  notified: boolean("notified").notNull().default(false),
-}, (t) => [uniqueIndex("alerts_rule_entity_idx").on(t.rule, t.entityKey)]);
 
 /** Log of every sync job run. */
 export const syncRuns = pgTable("sync_runs", {
