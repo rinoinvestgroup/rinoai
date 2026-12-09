@@ -1,4 +1,4 @@
-// Creative system entry point. Built-in renderer by default; Canva only if connected; AI images and video are off.
+// Creative system entry point. Built-in renderer by default; Canva brand templates when set up (Settings → Canva).
 import { ImageResponse } from "next/og";
 import type { Brand } from "@/lib/brand";
 import { satoriFonts } from "./fonts";
