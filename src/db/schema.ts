@@ -91,6 +91,8 @@ export const contentItems = pgTable("content_items", {
     media?: "template" | "listing-photos" | "library" | "auto-reel"; mediaIds?: number[]; // auto-reel: video made in Step 6
     // Fill this Canva brand template instead of the built-in renderer (Settings → Canva)
     canvaTemplateId?: string; canvaTemplateTitle?: string;
+    // Reels: optional music (Library audio file); uploaded videos: trim (seconds) and cover frame time
+    musicId?: number; trimStart?: number; trimEnd?: number; coverAt?: number;
   }>(),
   hashtags: jsonb("hashtags").$type<Record<string, string[]>>().notNull().default({}),
   cta: text("cta"),
@@ -121,7 +123,10 @@ export const contentAssets = pgTable("content_assets", {
   width: integer("width"),
   height: integer("height"),
   url: text("url").notNull(), // public storage URL
-  source: text("source").notNull(), // template | canva | ai_image | listing_photo | upload
+  source: text("source").notNull(), // template | canva | ai_image | listing_photo | upload | reel
+  mime: text("mime"), // videos: for the platform checks
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
+  durationSec: numeric("duration_sec"),
   prompt: text("prompt"), // template name, or the AI image prompt
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("content_assets_item_idx").on(t.itemId, t.position)]);
@@ -146,7 +151,7 @@ export const contentMetrics = pgTable("content_metrics", {
 /** Library: photos, videos and documents the team uploads (listing photos and rendered creatives are read from their own tables). */
 export const media = pgTable("media", {
   id: serial("id").primaryKey(),
-  kind: text("kind").notNull(), // image | video | document
+  kind: text("kind").notNull(), // image | video | document | audio (music for reels)
   source: text("source").notNull().default("upload"), // upload
   url: text("url").notNull(), // public URL (Vercel Blob or /creatives/library/… locally)
   pathname: text("pathname"),

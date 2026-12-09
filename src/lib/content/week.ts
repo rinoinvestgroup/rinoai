@@ -7,6 +7,7 @@ import { buildWeekPlan, weekToPlan, ymd } from "./plan";
 import { writeItem } from "./write";
 import { checkItem } from "./check";
 import { renderItem } from "./render";
+import { ffmpegAvailable } from "@/lib/creative/ffmpeg";
 
 type Item = typeof schema.contentItems.$inferSelect;
 
@@ -29,12 +30,14 @@ export async function processItem(item: Item, brand: Brand, opts: { reviewerNote
   } catch (e) {
     errors.push(`Writer: ${(e as Error).message}`);
   }
-  // Reels planned without a video stay drafts until one exists (auto-made in Step 6, or uploaded in Create).
-  const needsVideo = (next.format === "reel" || next.format === "video") && next.onImage?.media !== "library";
+  // Reels are made from photos/slides (auto-reel) when the video tools are installed; otherwise they stay drafts
+  // until a video is uploaded in Create.
+  const media = next.onImage?.media;
+  const needsVideo = (next.format === "reel" || next.format === "video") && media !== "library" && !(media === "auto-reel" && ffmpegAvailable());
   try {
     if (!opts.reviewerNote && !needsVideo) await renderItem(next, brand); // the image only depends on data, so a caption fix doesn't re-render
   } catch (e) {
-    errors.push(`Image: ${(e as Error).message}`);
+    errors.push(`${media === "auto-reel" ? "Reel" : "Image"}: ${(e as Error).message}`);
   }
   const compliance = await checkItem(next, brand);
   for (const msg of errors) compliance.flags.push({ code: "pipeline_error", message: msg, blocking: true });

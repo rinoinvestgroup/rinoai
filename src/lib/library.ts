@@ -5,9 +5,10 @@ import { db, schema } from "@/db";
 import { deleteFile } from "@/lib/storage";
 
 export const MAX_UPLOAD_BYTES = 3 * 1024 * 1024 * 1024; // 3 GB (TikTok's limit through Upload-Post is the highest we need)
-export const ACCEPTED = /^(image\/(jpeg|png|webp|gif|heic|heif)|video\/(mp4|quicktime|webm)|application\/pdf)$/i;
+export const ACCEPTED = /^(image\/(jpeg|png|webp|gif|heic|heif)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp4|x-m4a|aac|wav|x-wav)|application\/pdf)$/i;
 
-export const kindOf = (mime: string) => (mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : "document");
+// audio = royalty-free music for reels (Create → Reel → Music)
+export const kindOf = (mime: string) => (mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "document");
 
 export type NewMedia = {
   url: string; pathname: string; filename: string; mime: string; sizeBytes: number;

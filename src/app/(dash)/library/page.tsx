@@ -45,18 +45,19 @@ async function Uploads() {
               <article key={m.id} className="tk-media">
                 {m.kind === "image" ? <img src={m.url} alt={m.filename} className="tk-media-thumb" loading="lazy" />
                   : m.kind === "video" ? <video src={m.url} className="tk-media-thumb" preload="metadata" muted playsInline controls />
+                  : m.kind === "audio" ? <div className="tk-media-thumb" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: 8 }}><b style={{ color: "var(--muted)" }}>♪ Music</b><audio src={m.url} controls preload="none" style={{ width: "100%" }} /></div>
                   : <div className="tk-media-thumb" style={{ display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "var(--muted)" }}>PDF</div>}
                 <div className="tk-media-body">
                   <div style={{ color: "var(--text)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={m.filename}>{m.filename}</div>
                   <div>{[m.kind, fmtBytes(m.sizeBytes), m.width && m.height ? `${m.width}×${m.height}` : "", fmtAspect(m.width, m.height), m.durationSec ? fmtDuration(Number(m.durationSec)) : ""].filter(Boolean).join(" · ")}</div>
-                  <div className="tk-fit">
+                  {m.kind === "audio" ? <div className="tk-note" style={{ margin: 0 }}>For reels (Create → Reel → Music). Royalty-free only.</div> : <div className="tk-fit">
                     {PLATFORMS.map((p) => {
                       const f = defaultFormat(info, p);
                       const r = checkMedia(info, p, f);
                       const tip = `${PLATFORM_LABEL[p]} ${FORMAT_LABEL[f]}: ${r.notes.length ? r.notes.join("; ") : "fits"}`;
                       return <span key={p} className={r.level} title={tip} aria-label={tip}>{PLATFORM_SHORT[p]} {r.level === "ok" ? "✓" : r.level === "warn" ? "!" : "✗"}</span>;
                     })}
-                  </div>
+                  </div>}
                   <form action={deleteMediaAction}><input type="hidden" name="id" value={m.id} /><button className="tk-btn ghost small" style={{ marginTop: 4 }}>Delete</button></form>
                 </div>
               </article>

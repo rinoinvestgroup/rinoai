@@ -5,6 +5,7 @@ import type { ComplianceResult } from "@/db/schema";
 import type { Brand } from "@/lib/brand";
 import { readKnowledge, stripSource } from "./knowledge";
 import { itemFacts } from "./write";
+import { checkMedia, type Format, type Platform } from "@/lib/publish/rules";
 
 type Item = typeof schema.contentItems.$inferSelect;
 type Flag = ComplianceResult["flags"][number];
@@ -82,8 +83,23 @@ export async function checkItem(item: Item, brand: Brand): Promise<ComplianceRes
 
   // Reels and videos can't be approved without the video (auto-made in Step 6, or uploaded in Create).
   if (item.format === "reel" || item.format === "video") {
-    const has = (await db.select({ id: schema.contentAssets.id }).from(schema.contentAssets).where(eq(schema.contentAssets.itemId, item.id)).limit(1)).length > 0;
-    if (!has) flags.push({ code: "needs_video", message: "Needs a video: auto-made reels come in Step 6; until then upload one in Create (Library).", blocking: true });
+    const assets = await db.select().from(schema.contentAssets).where(eq(schema.contentAssets.itemId, item.id));
+    const video = assets.find((a) => a.kind === "video");
+    if (!video) {
+      const msg = item.onImage?.media === "auto-reel"
+        ? "Needs its video: the reel is made automatically once the video tools (FFmpeg) are installed, or upload a video in Create."
+        : "Needs a video: pick one from the Library in Create.";
+      flags.push({ code: "needs_video", message: msg, blocking: true });
+    } else {
+      // Each platform's limits (length, size, shape). "no" blocks approval; "warn" is shown.
+      const info = { kind: "video", mime: video.mime ?? "video/mp4", sizeBytes: video.sizeBytes ?? 0, width: video.width, height: video.height, durationSec: video.durationSec != null ? Number(video.durationSec) : null };
+      for (const p of item.platforms) {
+        const fit = checkMedia(info, p as Platform, item.format as Format);
+        if (fit.level === "no") flags.push({ code: "video_limit", message: `${p}: ${fit.notes.join("; ")}.`, blocking: true });
+        else if (fit.level === "warn") flags.push({ code: "video_fit", message: `${p}: ${fit.notes.join("; ")}.`, blocking: false });
+      }
+      if (item.platforms.includes("youtube") && !assets.some((a) => a.role === "cover")) flags.push({ code: "no_cover", message: "No cover frame picked: YouTube and Instagram will choose one.", blocking: false });
+    }
   }
 
   // Non-blocking reminders.

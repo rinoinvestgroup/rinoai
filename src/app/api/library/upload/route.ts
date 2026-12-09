@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const q = new URL(req.url).searchParams;
   const filename = (q.get("name") ?? "upload").slice(0, 200);
   const mime = (q.get("type") ?? req.headers.get("content-type") ?? "").toLowerCase();
-  if (!ACCEPTED.test(mime)) return NextResponse.json({ error: `File type ${mime || "unknown"} isn't supported. Use JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, WebM or PDF.` }, { status: 415 });
+  if (!ACCEPTED.test(mime)) return NextResponse.json({ error: `File type ${mime || "unknown"} isn't supported. Use JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, WebM, MP3, M4A, WAV or PDF.` }, { status: 415 });
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "File is larger than 3 GB" }, { status: 413 });
   if (!req.body) return NextResponse.json({ error: "Empty upload" }, { status: 400 });

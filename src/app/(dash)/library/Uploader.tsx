@@ -4,20 +4,20 @@ import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
 
 type Row = { name: string; state: "reading" | "uploading" | "done" | "error"; note?: string; pct?: number };
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm,application/pdf";
+const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/x-wav,application/pdf";
 
 /** Reads width/height (and duration for videos) in the browser, so platform checks work without server video tools. */
 async function readMeta(file: File): Promise<{ w?: number; h?: number; d?: number }> {
   if (file.type.startsWith("image/")) {
     try { const bmp = await createImageBitmap(file); const r = { w: bmp.width, h: bmp.height }; bmp.close(); return r; } catch { return {}; }
   }
-  if (file.type.startsWith("video/")) {
+  if (file.type.startsWith("video/") || file.type.startsWith("audio/")) {
     return new Promise((resolve) => {
-      const v = document.createElement("video");
+      const v = document.createElement(file.type.startsWith("audio/") ? "audio" : "video");
       const url = URL.createObjectURL(file);
       const done = (r: { w?: number; h?: number; d?: number }) => { URL.revokeObjectURL(url); resolve(r); };
       v.preload = "metadata";
-      v.onloadedmetadata = () => done({ w: v.videoWidth || undefined, h: v.videoHeight || undefined, d: Number.isFinite(v.duration) ? v.duration : undefined });
+      v.onloadedmetadata = () => done({ w: (v as HTMLVideoElement).videoWidth || undefined, h: (v as HTMLVideoElement).videoHeight || undefined, d: Number.isFinite(v.duration) ? v.duration : undefined });
       v.onerror = () => done({});
       v.src = url;
     });
@@ -77,7 +77,7 @@ export function Uploader({ mode }: { mode: "local" | "blob" }) {
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); }}
       >
-        <p style={{ margin: "0 0 10px" }}>Drop photos, videos or PDFs here</p>
+        <p style={{ margin: "0 0 10px" }}>Drop photos, videos, music (MP3/M4A) or PDFs here</p>
         <div className="tk-inline-form" style={{ justifyContent: "center" }}>
           <button type="button" className="tk-btn small" onClick={() => pick.current?.click()}>Choose files</button>
           <button type="button" className="tk-btn ghost small" onClick={() => cam.current?.click()}>Use camera</button>

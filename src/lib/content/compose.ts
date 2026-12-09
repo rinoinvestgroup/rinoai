@@ -34,6 +34,11 @@ export const ComposeInput = z.object({
   brief: z.string().max(500).default(""),
   // Optional Canva brand template for the image (listing "branded" or template sources). Empty = built-in renderer.
   canva: z.object({ id: z.string().min(1).max(100), title: z.string().max(200) }).nullable().optional(),
+  // Reels: optional music (Library audio). Uploaded videos: trim and cover time, in seconds on the original video.
+  musicId: z.number().int().positive().nullable().optional(),
+  video: z.object({
+    trimStart: z.number().min(0).nullable().optional(), trimEnd: z.number().min(0).nullable().optional(), coverAt: z.number().min(0).nullable().optional(),
+  }).optional(),
   scheduledAt: z.string().nullable(), // ISO
 });
 export type ComposeInput = z.infer<typeof ComposeInput>;
@@ -65,9 +70,11 @@ export function checkFacts(facts: string[], allowed: string[]) {
 export async function saveComposed(input: ComposeInput, brand: Brand, actor: { uid: number }, allowedFacts: string[]): Promise<Item> {
   const platforms = input.platforms.filter((p) => platformsFor(input.format).includes(p as Platform));
   if (!platforms.length) throw new Error("None of the chosen platforms can publish this format.");
-  if ((input.format === "reel" || input.format === "video") && input.source.type !== "library") {
-    throw new Error("Reels and videos need a video from the Library. Auto-made reels from listing photos come in Step 6.");
-  }
+  if (input.format === "video" && input.source.type !== "library") throw new Error("Long videos need a video from the Library.");
+  // Reels from a listing or from knowledge facts are made automatically (photos/slides → MP4).
+  const autoReel = input.format === "reel" && input.source.type !== "library";
+  const v = input.video ?? {};
+  if (v.trimStart != null && v.trimEnd != null && v.trimEnd - v.trimStart < 3) throw new Error("After trimming, the video must be at least 3 seconds.");
   const src = input.source;
   let listingId: string | null = null;
   let onImage: NonNullable<Item["onImage"]>;
@@ -96,7 +103,12 @@ export async function saveComposed(input: ComposeInput, brand: Brand, actor: { u
     pillarK = "company";
     onImage = { kind: "upload", media: "library", mediaIds: src.mediaIds };
   }
-  const useCanva = input.canva && ((src.type === "listing" && src.style === "branded") || src.type === "template");
+  if (autoReel) onImage = { ...onImage, media: "auto-reel", template: undefined, size: "story" };
+  if (input.format === "reel" && input.musicId) onImage = { ...onImage, musicId: input.musicId };
+  if (src.type === "library" && (input.format === "reel" || input.format === "video")) {
+    onImage = { ...onImage, trimStart: v.trimStart ?? undefined, trimEnd: v.trimEnd ?? undefined, coverAt: v.coverAt ?? undefined };
+  }
+  const useCanva = !autoReel && input.canva && ((src.type === "listing" && src.style === "branded") || src.type === "template");
   if (useCanva) onImage = { ...onImage, canvaTemplateId: input.canva!.id, canvaTemplateTitle: input.canva!.title };
   const pillar = brand.pillars.find((p) => pillarKind(p.name) === pillarK)?.name ?? null;
   const scheduledAt = input.scheduledAt ? new Date(input.scheduledAt) : null;

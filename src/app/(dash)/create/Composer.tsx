@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- previews show storage/rino_be images as they are */
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { TZDate } from "@date-fns/tz";
 import type { ComposerItem } from "@/lib/content/composer-view";
 import { Uploader } from "../library/Uploader";
@@ -14,7 +14,7 @@ export type ComposerData = {
   arabic: boolean; ai: string; storage: "local" | "blob"; canApprove: boolean;
   canva: { id: string; title: string; listing: boolean }[]; // ready Canva brand templates (Settings → Canva)
 };
-type OnImage = { kind?: string; media?: string; mediaIds?: number[]; headline?: string; facts?: string[]; bigNumber?: string; canvaTemplateId?: string; canvaTemplateTitle?: string };
+type OnImage = { kind?: string; media?: string; mediaIds?: number[]; headline?: string; facts?: string[]; bigNumber?: string; canvaTemplateId?: string; canvaTemplateTitle?: string; musicId?: number; trimStart?: number; trimEnd?: number; coverAt?: number };
 type IdeaStart = { id: number; title: string; brief: string; kind: string; format: string; platforms: string[]; listingId: string | null };
 export type ComposerStart = null
   | { kind: "item"; item: ComposerItem; brief: string; listingId: string | null; onImage: OnImage }
@@ -53,7 +53,9 @@ const factsFor = (data: ComposerData, kind: TplKind) => {
   if (kind === "company") return [...by("about-rino.md"), ...by("spain-properties.md"), ...by("dubai-properties.md")];
   return [];
 };
-const maxFacts = (kind: TplKind, format: string) => (kind === "spain-business" && format !== "story" ? 3 : 1);
+const maxFacts = (kind: TplKind, format: string) => (kind === "spain-business" && format !== "story" ? (format === "reel" ? 4 : 3) : 1);
+const secs = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Math.max(0, Number(v)));
+const fmtSec = (n: number | undefined) => (n == null ? "" : String(Math.round(n * 10) / 10));
 
 export function Composer({ data, start }: { data: ComposerData; start: ComposerStart }) {
   const tz = data.tz;
@@ -97,6 +99,12 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
   const startCanva = start?.kind === "item" && start.onImage.canvaTemplateId ? { id: start.onImage.canvaTemplateId, title: start.onImage.canvaTemplateTitle ?? "Canva template" } : null;
   const [canva, setCanva] = useState<{ id: string; title: string } | null>(startCanva);
   const [market, setMarket] = useState<"all" | "spain" | "dubai">("all");
+  const startO = start?.kind === "item" ? start.onImage : {};
+  const [musicId, setMusicId] = useState<number | null>(startO.musicId ?? null);
+  const [trimStart, setTrimStart] = useState(fmtSec(startO.trimStart));
+  const [trimEnd, setTrimEnd] = useState(fmtSec(startO.trimEnd));
+  const [coverAt, setCoverAt] = useState(fmtSec(startO.coverAt));
+  const player = useRef<HTMLVideoElement>(null);
   const [q, setQ] = useState("");
   const [item, setItem] = useState<ComposerItem | null>(start?.kind === "item" ? start.item : null);
   const [captions, setCaptions] = useState<Record<string, string>>(item?.captions ?? {});
@@ -126,6 +134,8 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
   };
   const input = () => ({
     id: item?.id, format, platforms: chosen, brief, scheduledAt: when ? fromLocal(when, tz) : null, canva: canvaUsable ? canva : null,
+    musicId: format === "reel" && source !== "library" ? musicId : null,
+    video: isVideo && source === "library" ? { trimStart: secs(trimStart), trimEnd: secs(trimEnd), coverAt: secs(coverAt) } : undefined,
     source: source === "listing" ? { type: "listing", listingId, style }
       : source === "library" ? { type: "library", mediaIds }
         : { type: "template", kind, headline, facts, bigNumber: kind === "insight" && bigNumber ? bigNumber : undefined },
@@ -136,13 +146,16 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
   const togglePlatform = (p: string) => setPlatforms((x) => (x.includes(p) ? x.filter((y) => y !== p) : [...x, p]));
   const pickFormat = (f: string) => {
     setFormat(f);
-    if ((f === "reel" || f === "video") && source !== "library") setSource("library");
+    if (f === "video" && source !== "library") setSource("library");
     const ok = data.platforms.filter((p) => data.support[p]?.includes(f));
     if (!platforms.some((p) => ok.includes(p))) setPlatforms(ok.slice(0, 2));
   };
   const toggleFact = (f: string) => setFacts((x) => (x.includes(f) ? x.filter((y) => y !== f) : [...x, f].slice(-maxFacts(kind, format))));
   const toggleMedia = (id: number) => setMediaIds((x) => (x.includes(id) ? x.filter((y) => y !== id) : multi ? [...x, id].slice(0, 10) : [id]));
-  const canvaUsable = (source === "listing" && style === "branded") || source === "template";
+  const canvaUsable = format !== "reel" && ((source === "listing" && style === "branded") || source === "template");
+  const music = data.media.filter((m) => m.kind === "audio");
+  const pickedVideo = isVideo && source === "library" ? data.media.find((m) => m.id === mediaIds[0] && m.kind === "video") : undefined;
+  const now = (set: (v: string) => void) => set(fmtSec(player.current?.currentTime ?? 0));
   const canvaChoices = data.canva.filter((t) => (source === "listing" ? t.listing : !t.listing));
   const blocking = item?.compliance?.flags.filter((f) => f.blocking) ?? [];
 
@@ -163,11 +176,12 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
         <section className="tk-panel">
           <h3>3 · Media</h3>
           <div className="tk-seg">
-            <button type="button" aria-pressed={source === "listing"} disabled={isVideo} onClick={() => setSource("listing")}>Listing</button>
-            <button type="button" aria-pressed={source === "template"} disabled={isVideo} onClick={() => setSource("template")}>Branded template</button>
-            <button type="button" aria-pressed={source === "library"} onClick={() => setSource("library")}>Library / upload</button>
+            <button type="button" aria-pressed={source === "listing"} disabled={format === "video"} onClick={() => setSource("listing")}>{format === "reel" ? "Reel from listing photos" : "Listing"}</button>
+            <button type="button" aria-pressed={source === "template"} disabled={format === "video"} onClick={() => setSource("template")}>{format === "reel" ? "Reel from tip slides" : "Branded template"}</button>
+            <button type="button" aria-pressed={source === "library"} onClick={() => setSource("library")}>{isVideo ? "Upload a video" : "Library / upload"}</button>
           </div>
-          {isVideo && <p className="tk-note">Reels and videos use a video from the Library. Auto-made reels from listing photos come in Step 6.</p>}
+          {format === "reel" && source !== "library" && <p className="tk-note">TICK makes a 9:16 reel (15–30 s): {source === "listing" ? "the listing's real photos with its price and facts" : "one slide per fact"}, ending on the Rino logo card.</p>}
+          {format === "video" && <p className="tk-note">Long videos use a video from the Library.</p>}
 
           {source === "listing" && (
             <>
@@ -187,7 +201,7 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
                   </button>
                 ))}
               </div>
-              {listing && (
+              {listing && format !== "reel" && (
                 <div className="tk-seg" style={{ marginTop: 10 }}>
                   <button type="button" aria-pressed={style === "branded"} onClick={() => setStyle("branded")}>Branded (Rino template)</button>
                   <button type="button" aria-pressed={style === "photos"} disabled={listing.market === "dubai"} onClick={() => setStyle("photos")} title={listing.market === "dubai" ? "Dubai posts need the permit on the image" : ""}>Photos only</button>
@@ -247,7 +261,32 @@ export function Composer({ data, start }: { data: ComposerData; start: ComposerS
                 {!shownMedia.length && <p className="tk-note">No {isVideo ? "videos" : "photos"} yet. Upload below.</p>}
               </div>
               <details style={{ marginTop: 10 }}><summary className="tk-link">Upload new files</summary><Uploader mode={data.storage} /></details>
+              {pickedVideo && (
+                <div className="tk-trim">
+                  <video ref={player} src={pickedVideo.url} controls playsInline preload="metadata" />
+                  <p className="tk-note">Play to the spot you want, then press a button. {pickedVideo.durationSec ? `Length ${pickedVideo.durationSec.toFixed(1)} s.` : ""}</p>
+                  <div className="tk-trim-row">
+                    <label className="tk-field">Start (s)<input className="tk-input" inputMode="decimal" value={trimStart} onChange={(e) => setTrimStart(e.target.value)} placeholder="0" /></label>
+                    <button type="button" className="tk-btn ghost small" onClick={() => now(setTrimStart)}>Start here</button>
+                    <label className="tk-field">End (s)<input className="tk-input" inputMode="decimal" value={trimEnd} onChange={(e) => setTrimEnd(e.target.value)} placeholder="end" /></label>
+                    <button type="button" className="tk-btn ghost small" onClick={() => now(setTrimEnd)}>End here</button>
+                    <label className="tk-field">Cover at (s)<input className="tk-input" inputMode="decimal" value={coverAt} onChange={(e) => setCoverAt(e.target.value)} placeholder="first frame" /></label>
+                    <button type="button" className="tk-btn ghost small" onClick={() => now(setCoverAt)}>Cover = this frame</button>
+                  </div>
+                  <p className="tk-note">Times are on the original video. Each platform&apos;s limits (length, size, shape) are checked when you press Make it.</p>
+                </div>
+              )}
             </>
+          )}
+
+          {format === "reel" && source !== "library" && (
+            <label className="tk-field" style={{ marginTop: 10 }}>Music <small>optional</small>
+              <select className="tk-select" value={musicId ?? ""} onChange={(e) => setMusicId(e.target.value ? Number(e.target.value) : null)}>
+                <option value="">No music</option>
+                {music.map((m) => <option key={m.id} value={m.id}>{m.filename}</option>)}
+              </select>
+              <span className="tk-note" style={{ margin: "4px 0 0" }}>{music.length ? "Royalty-free tracks only." : "No tracks yet: upload a royalty-free MP3 or M4A in the Library to use one."}</span>
+            </label>
           )}
         </section>
 
@@ -333,15 +372,16 @@ function ComplianceBox({ item }: { item: ComposerItem }) {
 /** A rough phone-frame preview per platform. */
 function Phone({ platform, format, item, caption, title, tags }: { platform: string; format: string; item: ComposerItem; caption: string; title?: string; tags: string }) {
   const tall = format === "story" || format === "reel";
-  const a = item.assets[0];
+  const a = item.assets.find((x) => x.kind !== "thumbnail") ?? item.assets[0];
+  const poster = item.assets.find((x) => x.role === "cover")?.url;
   const tagLine = tags.split(/[\s,]+/).filter(Boolean).map((t) => `#${t.replace(/^#/, "")}`).join(" ");
-  const media = a ? (a.kind === "video" ? <video src={a.url} muted playsInline controls preload="metadata" /> : <img src={a.url} alt="" />) : <div className="tk-item-empty">No media</div>;
+  const media = a ? (a.kind === "video" ? <video src={a.url} poster={poster} muted playsInline controls preload="metadata" /> : <img src={a.url} alt="" />) : <div className="tk-item-empty">No media</div>;
   return (
     <div className={`tk-phone tk-phone-${platform} ${tall ? "tall" : ""}`} aria-label={`${PL[platform]} preview`}>
       <div className="tk-phone-top"><b>{PL[platform]}</b><span>rinoinvestgroup</span></div>
       <div className="tk-phone-media">
         {media}
-        {item.assets.length > 1 && <span className="tk-phone-count">1/{item.assets.length}</span>}
+        {item.assets.filter((x) => x.kind !== "thumbnail").length > 1 && <span className="tk-phone-count">1/{item.assets.length}</span>}
         {tall && platform !== "youtube" && caption && <p className="tk-phone-overlay">{caption.split("\n")[0]}</p>}
       </div>
       {!tall && (
